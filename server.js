@@ -1,127 +1,195 @@
-
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-
 const io = new Server(server);
+
+app.use(express.static("public"));
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 10;
 
-app.use(express.static("public"));
-
-let players = {};
-
-const characters = [
-  {id:"sheru",name:"Sheru",price:100,income:5},
-  {id:"tiger",name:"Tiger Bhai",price:500,income:20},
-  {id:"dragon",name:"Dragon Sheru",price:1500,income:60},
-  {id:"king",name:"King Sheru",price:5000,income:150},
-  {id:"mythic",name:"Mythic Sheru",price:15000,income:500}
+const players = {};
+const items = [
+  { id: "sheru", name: "Sheru", price: 50, rarity: "Common", income: 2 },
+  { id: "pahadi", name: "Pahadi Sheru", price: 150, rarity: "Rare", income: 6 },
+  { id: "gold", name: "Golden Sheru", price: 500, rarity: "Epic", income: 15 },
+  { id: "king", name: "Sheru King", price: 1500, rarity: "Legendary", income: 40 },
+  { id: "mythic", name: "Mythic Sheru", price: 5000, rarity: "Mythic", income: 120 }
 ];
 
-app.get("/",(req,res)=>{
-  res.sendFile(__dirname + "/public/index.html");
-});
+let tsunami = false;
+let nextId = 1;
 
-app.get("/health",(req,res)=>{
-  res.json({status:"online"});
-});
+function publicPlayer(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    x: p.x,
+    z: p.z,
+    rotation: p.rotation,
+    coins: p.coins,
+    owned: p.owned,
+    baseLevel: p.baseLevel,
+    emote: p.emote
+  };
+}
 
-io.on("connection",socket=>{
-  if(Object.keys(players).length>=MAX_PLAYERS){
-    socket.emit("serverFull","Server is full");
-    socket.disconnect();
+function broadcast() {
+  io.emit("gameState", {
+    players: Object.values(players).map(publicPlayer),
+    tsunami,
+    items
+  });
+}
+
+io.on("connection", socket => {
+  if (Object.keys(players).length >= MAX_PLAYERS) {
+    socket.emit("serverFull");
+    socket.disconnect(true);
     return;
   }
 
-  players[socket.id]={
-    id:socket.id,
-    name:"Player",
-    x:400,
-    z:400,
-    coins:1000,
-    characters:[],
-    baseLevel:1
+  const player = {
+    id: socket.id,
+    name: "Player" + nextId++,
+    x: Math.random() * 12 - 6,
+    z: Math.random() * 12 - 6,
+    rotation: 0,
+    coins: 500,
+    owned: [],
+    baseLevel: 1,
+    emote: ""
   };
 
-  socket.emit("welcome",{id:socket.id});
+  players[socket.id] = player;
+  socket.emit("welcome", {
+    id: socket.id,
+    name: player.name,
+    items
+  });
 
-  function update(){
-    io.emit("gameState",{
-      players:Object.values(players),
-      characters
+  broadcast();
+
+  socket.on("setName", name => {
+    if (typeof name !== "string") return;
+    player.name = name.trim().slice(0, 16) || player.name;
+    broadcast();
+  });
+
+  socket.on("move", data => {
+    if (!data || typeof data.x !== "number" ||
+        typeof data.z !== "number" ||
+        typeof data.rotation !== "number") return;
+
+    if (!Number.isFinite(data.x) ||
+        !Number.isFinite(data.z) ||
+        !Number.isFinite(data.rotation)) return;
+
+    const dx = data.x - player.x;
+    const dz = data.z - player.z;
+
+    if (Math.hypot(dx, dz) > 5) return;
+
+    player.x = Math.max(-180, Math.min(180, data.x));
+    player.z = Math.max(-180, Math.min(180, data.z));
+    player.rotation = data.rotation;
+
+    socket.broadcast.emit("playerMoved", publicPlayer(player));
+  });
+
+  socket.on("buyCharacter", id => {
+    const item = items.find(i => i.id === id);
+    if (!item || player.coins < item.price) return;
+    if (player.owned.includes(id)) return;
+
+    player.coins -= item.price;
+    player.owned.push(id);
+    socket.emit("notice", "You bought " + item.name + "!");
+    broadcast();
+  });
+
+  socket.on("upgradeBase", () => {
+    const price = player.baseLevel * 300;
+    if (player.coins < price || player.baseLevel >= 10) return;
+
+    player.coins -= price;
+    player.baseLevel++;
+    socket.emit("notice", "Base upgraded to level " + player.baseLevel);
+    broadcast();
+  });
+
+  socket.on("emote", name => {
+    const allowed = ["dance", "wave", "cheer"];
+    if (!allowed.includes(name)) return;
+    player.emote = name;
+    io.emit("playerEmote", { id: player.id, name });
+  });
+
+  socket.on("tradeRequest", targetId => {
+    const target = players[targetId];
+    if (!target || target.id === player.id) return;
+
+    io.to(target.id).emit("tradeIncoming", {
+      from: player.id,
+      name: player.name
     });
-  }
-
-  update();
-
-  socket.on("joinGame",name=>{
-    if(typeof name!=="string")return;
-    players[socket.id].name=name.slice(0,16);
-    update();
   });
 
-  socket.on("move",data=>{
-    const p=players[socket.id];
-    if(!p||!data)return;
+  socket.on("tradeAccept", fromId => {
+    const other = players[fromId];
+    if (!other || !player.owned.length || !other.owned.length) return;
 
-    const x=Number(data.x);
-    const z=Number(data.z);
+    const a = player.owned[0];
+    const b = other.owned[0];
 
-    if(!Number.isFinite(x)||!Number.isFinite(z))return;
-    if(Math.abs(x-p.x)>100||Math.abs(z-p.z)>100)return;
+    player.owned[0] = b;
+    other.owned[0] = a;
 
-    p.x=x;
-    p.z=z;
-    update();
+    socket.emit("notice", "Trade completed!");
+    io.to(fromId).emit("notice", "Trade completed!");
+    broadcast();
   });
 
-  socket.on("buyCharacter",id=>{
-    const p=players[socket.id];
-    const c=characters.find(c=>c.id===id);
-    if(!p||!c)return;
-
-    if(p.coins<c.price){
-      socket.emit("message","Not enough coins!");
-      return;
-    }
-
-    p.coins-=c.price;
-    p.characters.push({...c});
-    socket.emit("message","Character purchased!");
-    update();
-  });
-
-  socket.on("upgradeBase",()=>{
-    const p=players[socket.id];
-    if(!p)return;
-
-    const price=p.baseLevel*500;
-    if(p.coins<price)return;
-
-    p.coins-=price;
-    p.baseLevel++;
-    update();
-  });
-
-  socket.on("collectIncome",()=>{
-    const p=players[socket.id];
-    if(!p)return;
-
-    p.coins+=p.characters.reduce((a,c)=>a+c.income,0);
-    update();
-  });
-
-  socket.on("disconnect",()=>{
+  socket.on("disconnect", () => {
     delete players[socket.id];
-    update();
+    broadcast();
   });
 });
 
-server.listen(PORT,"0.0.0.0",()=>{
-  console.log("STEAL A SHERU BHAI server running on port "+PORT);
+setInterval(() => {
+  for (const p of Object.values(players)) {
+    const income = p.owned.reduce((sum, id) => {
+      const item = items.find(i => i.id === id);
+      return sum + (item ? item.income : 0);
+    }, 0);
+
+    p.coins += income * p.baseLevel;
+  }
+  broadcast();
+}, 5000);
+
+setInterval(() => {
+  tsunami = true;
+  io.emit("tsunami", true);
+
+  setTimeout(() => {
+    tsunami = false;
+    io.emit("tsunami", false);
+    broadcast();
+  }, 15000);
+}, 90000);
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok", players: Object.keys(players).length });
+});
+
+app.get("*", (req, res) => {
+  res.sendFile(__dirname + "/public/index.html");
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("STEAL A SHERU BHAI running on " + PORT);
 });
