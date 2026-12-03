@@ -1,14 +1,222 @@
 
-{
-  "name": "sheru-bhai-server",
-  "version": "1.0.0",
-  "description": "STEAL A SHERU BHAI multiplayer server",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const crypto = require("crypto");
+
+const app = express();
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
   }
+});
+
+const PORT = process.env.PORT || 3000;
+const MAX_PLAYERS = 10;
+
+const players = {};
+const characters = [
+  { name: "Sheru", rarity: "Common", price: 50, income: 5 },
+  { name: "Tiger Bhai", rarity: "Rare", price: 200, income: 15 },
+  { name: "Mountain King", rarity: "Epic", price: 600, income: 40 },
+  { name: "Golden Sheru", rarity: "Legendary", price: 1500, income: 100 },
+  { name: "Galaxy Sheru", rarity: "Mythic", price: 5000, income: 300 }
+];
+
+let shopStock = characters.map((character, index) => ({
+  ...character,
+  id: `shop-${index}`
+}));
+
+let nextBase = 1;
+
+app.get("/", (req, res) => {
+  res.send("STEAL A SHERU BHAI multiplayer server is running!");
+});
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: "online",
+    players: Object.keys(players).length,
+    maximumPlayers: MAX_PLAYERS
+  });
+});
+
+function publicPlayers() {
+  const result = {};
+
+  for (const [id, player] of Object.entries(players)) {
+    result[id] = {
+      id,
+      name: player.name,
+      x: player.x,
+      z: player.z,
+      coins: player.coins,
+      base: player.base,
+      characters: player.characters
+    };
+  }
+
+  return result;
 }
+
+function sendWorld() {
+  io.emit("worldUpdate", {
+    players: publicPlayers(),
+    shop: shopStock
+  });
+}
+
+io.on("connection", (socket) => {
+  if (Object.keys(players).length >= MAX_PLAYERS) {
+    socket.emit("serverFull");
+    socket.disconnect(true);
+    return;
+  }
+
+  const player = {
+    id: socket.id,
+    name: "Player",
+    x: 0,
+    z: 0,
+    coins: 500,
+    base: nextBase++,
+    characters: [],
+    locked: false
+  };
+
+  players[socket.id] = player;
+
+  socket.emit("joined", {
+    id: socket.id,
+    base: player.base,
+    players: publicPlayers(),
+    shop: shopStock
+  });
+
+  sendWorld();
+
+  socket.on("setName", (name) => {
+    if (typeof name !== "string") return;
+
+    const cleanName = name.trim().slice(0, 16);
+    if (cleanName.length > 0) {
+      player.name = cleanName;
+      sendWorld();
+    }
+  });
+
+  socket.on("move", (data) => {
+    if (!data || typeof data !== "object") return;
+
+    const x = Number(data.x);
+    const z = Number(data.z);
+
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+
+    // Keep movement inside the game world.
+    player.x = Math.max(-500, Math.min(500, x));
+    player.z = Math.max(-500, Math.min(500, z));
+
+    socket.broadcast.emit("playerMoved", {
+      id: player.id,
+      x: player.x,
+      z: player.z
+    });
+  });
+
+  socket.on("buyCharacter", (characterId) => {
+    const item = shopStock.find(c => c.id === characterId);
+
+    if (!item || player.coins < item.price) return;
+
+    player.coins -= item.price;
+
+    player.characters.push({
+      id: crypto.randomUUID(),
+      name: item.name,
+      rarity: item.rarity,
+      income: item.income
+    });
+
+    shopStock = shopStock.filter(c => c.id !== characterId);
+
+    socket.emit("message", `You bought ${item.name}!`);
+    sendWorld();
+  });
+
+  socket.on("lockBase", () => {
+    player.locked = !player.locked;
+
+    socket.emit(
+      "message",
+      player.locked ? "Your base is locked!" : "Your base is unlocked!"
+    );
+
+    sendWorld();
+  });
+
+  socket.on("stealCharacter", (data) => {
+    if (!data || typeof data.ownerId !== "string") return;
+
+    const owner = players[data.ownerId];
+
+    if (!owner || owner.id === player.id || owner.locked) return;
+
+    // Require players to be close to the other player's base.
+    const distance = Math.hypot(
+      player.x - owner.x,
+      player.z - owner.z
+    );
+
+    if (distance > 8) return;
+
+    const character = owner.characters[0];
+
+    if (!character) return;
+
+    owner.characters.shift();
+    player.characters.push(character);
+
+    socket.emit("message", `You stole ${character.name}!`);
+    io.to(owner.id).emit("message", "Someone stole a character from your base!");
+
+    sendWorld();
+  });
+
+  socket.on("disconnect", () => {
+    delete players[socket.id];
+    sendWorld();
+  });
+});
+
+// Give players coins from their characters.
+setInterval(() => {
+  for (const player of Object.values(players)) {
+    const income = player.characters.reduce(
+      (total, character) => total + character.income,
+      0
+    );
+
+    player.coins += income;
+  }
+
+  sendWorld();
+}, 1000);
+
+// Refresh the shop every 30 seconds.
+setInterval(() => {
+  shopStock = characters.map((character, index) => ({
+    ...character,
+    id: `shop-${index}-${crypto.randomUUID().slice(0, 6)}`
+  }));
+
+  sendWorld();
+}, 30000);
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Sheru Bhai server running on port ${PORT}`);
+});
