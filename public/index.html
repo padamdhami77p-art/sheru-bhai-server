@@ -4,34 +4,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STEAL A SHERU BHAI 8.0</title>
+<title>STEAL A SHERU BHAI 9.0</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#80c8ee;color:white;font-family:Arial}
-button{border:0;border-radius:12px;padding:11px;background:#7554e8;color:white;font-weight:bold;cursor:pointer}
+button{border:0;border-radius:12px;padding:11px;background:#7554e8;color:white;font-weight:bold;cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.96)}
-#game{position:fixed;inset:0}
+input{padding:12px;border-radius:10px;border:0}
+#game{position:fixed;inset:0;z-index:0}
+#game canvas{display:block;width:100%;height:100%}
 .panel{background:linear-gradient(135deg,#18223bf2,#111a2df2);border:1px solid #ffffff30;border-radius:15px;padding:12px;box-shadow:0 6px 20px #0005}
-#top{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:10;pointer-events:none}
 #top>*{pointer-events:auto}
 #brand{font-size:13px;font-weight:900;color:#ffe36a}
 #coins{font-size:18px;color:#ffe36a;font-weight:900}
-#left{position:fixed;top:82px;left:8px;width:145px;font-size:12px}
-#right{position:fixed;top:80px;right:8px;display:flex;flex-direction:column;gap:6px}
+#left{position:fixed;top:82px;left:8px;width:145px;font-size:12px;z-index:10}
+#right{position:fixed;top:80px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:20}
 #right button{width:118px;font-size:12px}
-#bottom{position:fixed;bottom:20px;right:12px;display:flex;gap:8px}
+#bottom{position:fixed;bottom:75px;right:12px;display:flex;gap:8px;z-index:20}
 .action{width:62px;height:62px;border-radius:50%;font-size:12px}
 #jump{background:#12aaa9}
 #sprint{background:#e98727}
-#joystick{position:fixed;bottom:22px;left:18px;width:120px;height:120px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;touch-action:none}
-#stick{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:white}
-#look{position:fixed;right:0;bottom:0;width:55%;height:55%;touch-action:none}
-#notice{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#111e;padding:12px 18px;border-radius:12px;display:none;z-index:90;text-align:center}
+#joystick{position:fixed;bottom:22px;left:18px;width:120px;height:120px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;touch-action:none;z-index:20}
+#stick{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:white;pointer-events:none}
+#look{position:fixed;right:0;bottom:0;width:55%;height:55%;touch-action:none;z-index:1}
+#notice{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#111e;padding:12px 18px;border-radius:12px;display:none;z-index:150;text-align:center}
 #event{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font-size:25px;font-weight:bold;text-align:center;display:none;z-index:30;text-shadow:0 3px 8px black}
 #menu{position:fixed;inset:0;background:linear-gradient(140deg,#131c36,#29195c,#0d233c);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 #menu .panel{text-align:center;width:min(100%,390px);padding:28px}
 #menu h1{color:#ffe36a;font-size:28px}
-input{padding:12px;border-radius:10px;border:0}
 #playerName{width:90%;font-size:16px}
 #play{width:90%;margin-top:12px;background:linear-gradient(90deg,#ffb52e,#ed6c3d);font-size:17px;padding:15px}
 .modal{display:none;position:fixed;z-index:60;top:50%;left:50%;transform:translate(-50%,-50%);width:min(94%,430px);max-height:78vh;overflow:auto}
@@ -39,17 +41,36 @@ input{padding:12px;border-radius:10px;border:0}
 .item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;margin:6px 0;background:#ffffff12;border-radius:11px}
 .item button{white-space:nowrap;font-size:11px}
 .small{font-size:11px;color:#c2cce2}
-#bottomMenu{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5}
-#bottomMenu button{background:#171e36ed;font-size:11px;padding:9px}
-#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#bottomMenu{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:25;flex-wrap:wrap;justify-content:center;width:96%}
+#bottomMenu button{background:#171e36ed;font-size:10px;padding:9px}
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
 #quality{padding:9px;border-radius:8px}
+#chatPanel{display:none;position:fixed;z-index:80;right:10px;bottom:65px;width:min(92%,350px);height:340px;background:#111a2df5}
+.chatHeader{display:flex;justify-content:space-between;align-items:center;color:#ffe36a}
+#chatMessages{height:235px;overflow-y:auto;margin:10px 0;padding:8px;background:#ffffff0d;border-radius:10px;overflow-wrap:anywhere}
+.chatMessage{padding:6px;margin-bottom:5px;background:#ffffff12;border-radius:8px;font-size:12px}
+.chatMessage b{color:#ffe36a}
+.chatSystem{color:#9de5b2;font-size:11px;margin:7px}
+.chatInput{display:flex;gap:5px}
+.chatInput input{min-width:0;flex:1}
+.chatInput button{background:#16a085}
+#right button,#bottom button,#bottomMenu button,.modal button,#chatPanel button{position:relative;pointer-events:auto}
 @media(min-width:800px){
  #joystick{display:none}
  #look{width:45%;height:75%}
  #left{width:180px}
+ #bottom{bottom:25px}
+}
+@media(max-height:500px){
+ #right{top:55px;gap:3px}
+ #right button{padding:7px}
+ #left{top:55px}
+ #bottomMenu{bottom:3px}
+ #bottom{bottom:55px}
 }
 </style>
 </head>
+
 <body>
 <div id="game"></div>
 
@@ -66,7 +87,7 @@ input{padding:12px;border-radius:10px;border:0}
 
 <div id="top">
  <div class="panel">
-  <div id="brand">🐾 SHERU WORLD 8.0</div>
+  <div id="brand">🐾 SHERU WORLD 9.0</div>
   <div id="coins">🪙 500</div>
  </div>
  <div class="panel" style="text-align:right">
@@ -99,6 +120,7 @@ input{padding:12px;border-radius:10px;border:0}
  <button id="jump" class="action">⬆<br>JUMP</button>
  <button id="sprint" class="action">🏃<br>RUN</button>
 </div>
+
 <div id="joystick"><div id="stick"></div></div>
 <div id="look"></div>
 <div id="crosshair">+</div>
@@ -108,7 +130,23 @@ input{padding:12px;border-radius:10px;border:0}
 <div id="bottomMenu">
  <button id="mapButton">🗺 MAP</button>
  <button id="emoteButton">💃 EMOTE</button>
+ <button id="chatOpen">💬 CHAT</button>
+ <button id="fullscreenButton">⛶ FULLSCREEN</button>
  <button id="hideButton">◀ HIDE</button>
+</div>
+
+<div id="chatPanel" class="panel">
+ <div class="chatHeader">
+  <b>💬 SHERU LIVE CHAT</b>
+  <button id="chatClose">✕</button>
+ </div>
+ <div id="chatMessages">
+  <p class="small">Welcome to Sheru World!</p>
+ </div>
+ <div class="chatInput">
+  <input id="chatText" maxlength="180" placeholder="Write a message...">
+  <button id="chatSend">SEND</button>
+ </div>
 </div>
 
 <div id="shop" class="panel modal">
@@ -142,7 +180,7 @@ input{padding:12px;border-radius:10px;border:0}
 
 <div id="steal" class="panel modal">
  <h2>🥷 STEAL CHARACTERS</h2>
- <p class="small">Get close to another player to attempt a steal. Protected bases cannot be stolen from.</p>
+ <p class="small">Get close to another player to attempt a steal.</p>
  <div id="stealPlayers"></div>
  <button onclick="closeModal('steal')">CLOSE</button>
 </div>
@@ -157,7 +195,7 @@ input{padding:12px;border-radius:10px;border:0}
 <div id="rebirth" class="panel modal">
  <h2>🌟 REBIRTH</h2>
  <p>Requires Base Level 10 and 10,000 coins.</p>
- <p class="small">Rebirth resets your base and characters, but increases your rebirth count.</p>
+ <p class="small">Rebirth resets your base and characters.</p>
  <button id="doRebirth">REBIRTH NOW</button>
  <button onclick="closeModal('rebirth')">CLOSE</button>
 </div>
@@ -194,7 +232,7 @@ let cameraMode=3,cameraDistance=8,yaw=0,pitch=.2;
 let sensitivity=1,sprinting=false,velocityY=0;
 let avatarColor=0x398de8;
 let coins=500,owned=[],baseLevel=1,rebirths=0;
-let players={},remote={},remoteModels={};
+let players={},remote={};
 let keys={},joy={x:0,y:0};
 let lastSend=0,lastFrame=performance.now();
 let characterList=[];
@@ -231,9 +269,7 @@ function buildWorld(){
  sun.castShadow=true;
  scene.add(sun);
 
- const ground=new THREE.Mesh(
-  new THREE.PlaneGeometry(400,400),mat(0x49a65d)
- );
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat(0x49a65d));
  ground.rotation.x=-Math.PI/2;
  ground.receiveShadow=true;
  scene.add(ground);
@@ -246,7 +282,6 @@ function buildWorld(){
   addBox(i,.12,0,7,.04,.25,0xffffff);
  }
 
- // Buildings
  for(let i=0;i<55;i++){
   const x=(Math.random()-.5)*280;
   const z=(Math.random()-.5)*280;
@@ -256,35 +291,25 @@ function buildWorld(){
    [0x8293aa,0x9b9baf,0xbca38b,0x6f899d][i%4]);
  }
 
- // Forest
  for(let i=0;i<100;i++){
   const x=(Math.random()-.5)*310;
   const z=(Math.random()-.5)*310;
   if(Math.abs(x)<35&&Math.abs(z)<35)continue;
-  const trunk=new THREE.Mesh(
-   new THREE.CylinderGeometry(.3,.5,3,7),mat(0x79502b)
-  );
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,3,7),mat(0x79502b));
   trunk.position.set(x,1.5,z);
   scene.add(trunk);
-  const leaves=new THREE.Mesh(
-   new THREE.ConeGeometry(2.3,6,7),mat(0x176b35)
-  );
+  const leaves=new THREE.Mesh(new THREE.ConeGeometry(2.3,6,7),mat(0x176b35));
   leaves.position.set(x,5,z);
   scene.add(leaves);
  }
 
- // Mountains
  for(let i=0;i<16;i++){
-  const m=new THREE.Mesh(
-   new THREE.ConeGeometry(22+Math.random()*15,40+Math.random()*20,6),
-   mat(0x738a76)
-  );
+  const m=new THREE.Mesh(new THREE.ConeGeometry(22+Math.random()*15,40+Math.random()*20,6),mat(0x738a76));
   const a=i/16*Math.PI*2;
   m.position.set(Math.cos(a)*165,20,Math.sin(a)*165);
   scene.add(m);
  }
 
- // Shop and base
  addBox(28,.5,-28,20,1,16,0x167eb3);
  addBox(28,3,-28,16,5,12,0x49a9d5);
  addBox(28,5.7,-28,18,.7,14,0x164c7c);
@@ -293,89 +318,10 @@ function buildWorld(){
  addBox(-28,3,-28,15,5,15,0xd5aa70);
  addBox(-28,5.8,-28,16,.7,16,0x604127);
 
- // Conveyor
  addBox(28,1,-12,34,1,5,0x252d40);
- for(let i=0;i<12;i++){
-  addBox(12+i*3,1.55,-12,.15,.1,4,0x8e9bb1);
- }
+ for(let i=0;i<12;i++)addBox(12+i*3,1.55,-12,.15,.1,4,0x8e9bb1);
 
- // Platforms
- for(let i=0;i<12;i++){
-  addBox(45+i*6,3+Math.sin(i)*2,22+Math.cos(i)*8,5,1,5,0xb27b3d);
- }
-
- // Decorative trees around spawn
-}
-
-function makeSheru(color=0xffb83d){
- const g=new THREE.Group();
- const fur=mat(color);
- const belly=mat(0xffd8a1);
- const dark=mat(0x33251f);
- const white=mat(0xffffff);
-
- const body=new THREE.Mesh(new THREE.SphereGeometry(.65,20,16),fur);
- body.scale.set(1,1.05,1.15);
- body.position.y=1.05;
- body.castShadow=true;
- g.add(body);
-
- const head=new THREE.Mesh(new THREE.SphereGeometry(.53,20,16),fur);
- head.position.set(0,1.95,.12);
- head.castShadow=true;
- g.add(head);
-
- const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),belly);
- muzzle.scale.set(1,.7,.8);
- muzzle.position.set(0,1.78,.57);
- g.add(muzzle);
-
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),dark);
- nose.position.set(0,1.87,.78);
- g.add(nose);
-
- for(const x of [-.2,.2]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),white);
-  eye.position.set(x,2.05,.56);
-  g.add(eye);
-  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),dark);
-  pupil.position.set(x,2.05,.62);
-  g.add(pupil);
-
-  const ear=new THREE.Mesh(new THREE.ConeGeometry(.17,.38,8),fur);
-  ear.position.set(x*1.8,2.42,.05);
-  ear.rotation.z=x<0?.25:-.25;
-  g.add(ear);
- }
-
- const arms=[],legs=[];
- for(const x of [-.72,.72]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,4,8),fur);
-  arm.position.set(x,1.15,.02);
-  arm.rotation.z=x<0?-.25:.25;
-  g.add(arm);
-  arms.push(arm);
- }
-
- for(const x of [-.28,.28]){
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.48,4,8),dark);
-  leg.position.set(x,.42,0);
-  g.add(leg);
-  legs.push(leg);
- }
-
- const tail=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.55,4,8),fur);
- tail.position.set(0,1.1,-.7);
- tail.rotation.x=1.1;
- g.add(tail);
-
- const bellyMesh=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),belly);
- bellyMesh.scale.set(1,.8,.3);
- bellyMesh.position.set(0,1,.53);
- g.add(bellyMesh);
-
- g.userData={arms,legs,body,head};
- return g;
+ for(let i=0;i<12;i++)addBox(45+i*6,3+Math.sin(i)*2,22+Math.cos(i)*8,5,1,5,0xb27b3d);
 }
 
 function makeAvatar(color=avatarColor){
@@ -436,34 +382,42 @@ function openModal(id){
  document.querySelectorAll(".modal").forEach(m=>m.style.display="none");
  document.getElementById(id).style.display="block";
 }
-window.closeModal=id=>document.getElementById(id).style.display="none";
+
+window.closeModal=id=>{
+ const el=document.getElementById(id);
+ if(el)el.style.display="none";
+};
 
 function startGame(){
  if(started)return;
+
  started=true;
  document.getElementById("menu").style.display="none";
- buildWorld();
 
- me=makeAvatar();
- scene.add(me);
-
- socket.connect();
- socket.emit("setName",document.getElementById("playerName").value||"SheruPlayer");
- animate();
+ try{
+  buildWorld();
+  me=makeAvatar();
+  scene.add(me);
+  socket.connect();
+  socket.emit("setName",document.getElementById("playerName").value||"SheruPlayer");
+  lastFrame=performance.now();
+  animate();
+ }catch(error){
+  console.error(error);
+  notify("Game loading error. Refresh the page.");
+ }
 }
 
 document.getElementById("play").onclick=startGame;
 
 socket.on("connect_error",()=>notify("Connection error. Refresh and try again."));
 socket.on("disconnect",()=>notify("Disconnected from server."));
-
 socket.on("welcome",data=>{
  myId=data.id;
  characterList=data.characters||[];
  document.getElementById("playerLabel").textContent=data.name;
  buildShop();
 });
-
 socket.on("serverFull",()=>notify("Server full! Try again later."));
 socket.on("notice",notify);
 
@@ -478,8 +432,13 @@ function buildShop(){
   const row=document.createElement("div");
   row.className="item";
   const info=document.createElement("div");
-  info.innerHTML="<b>"+item.name+"</b><br><span class='small'>"+
-   item.rarity+" • "+item.income+" coins / 5 sec</span>";
+  const name=document.createElement("b");
+  name.textContent=item.name;
+  const details=document.createElement("div");
+  details.className="small";
+  details.textContent=item.rarity+" • "+item.income+" coins / 5 sec";
+  info.append(name,document.createElement("br"),details);
+
   const buy=document.createElement("button");
   buy.textContent="🪙 "+item.price;
   buy.onclick=()=>socket.emit("buyCharacter",item.id);
@@ -493,7 +452,7 @@ socket.on("gameState",data=>{
  data.players.forEach(p=>players[p.id]=p);
 
  const mine=players[myId];
- if(mine){
+ if(mine&&me){
   if(!firstSync){
    me.position.set(mine.x,0,mine.z);
    firstSync=true;
@@ -535,7 +494,7 @@ socket.on("gameState",data=>{
 });
 
 socket.on("playerMoved",p=>{
- if(p.id===myId)return;
+ if(p.id===myId||!scene)return;
  if(!remote[p.id]){
   remote[p.id]=makeAvatar(0xf1a13b);
   scene.add(remote[p.id]);
@@ -555,7 +514,7 @@ socket.on("tradeIncoming",data=>{
 socket.on("tsunami",active=>{
  tsunamiActive=active;
  document.getElementById("event").style.display=active?"block":"none";
- if(active&&!tsunamiMesh){
+ if(active&&!tsunamiMesh&&scene){
   tsunamiMesh=new THREE.Mesh(
    new THREE.BoxGeometry(100,22,9),
    new THREE.MeshStandardMaterial({color:0x168fe5,transparent:true,opacity:.8})
@@ -576,12 +535,17 @@ function updateInventory(){
   const item=getCharacter(id);
   const row=document.createElement("div");
   row.className="item";
-  row.innerHTML="<span>🐾 "+(item?item.name:id)+"<br><small>"+(item?item.rarity:"")+"</small></span><b>"+(item?item.income:0)+" / 5 sec</b>";
+  const label=document.createElement("span");
+  label.textContent="🐾 "+(item?item.name:id);
+  const income=document.createElement("b");
+  income.textContent=(item?item.income:0)+" / 5 sec";
+  row.append(label,income);
   el.appendChild(row);
  });
 }
 
 function nearestPlayers(){
+ if(!me)return [];
  return Object.values(players).filter(p=>
   p.id!==myId&&Math.hypot(p.x-me.position.x,p.z-me.position.z)<15
  );
@@ -639,7 +603,11 @@ function updateStealList(){
 
 function showStealChoices(p){
  const el=document.getElementById("stealPlayers");
- el.innerHTML="<b>Choose a character from "+p.name+"</b>";
+ el.innerHTML="";
+ const heading=document.createElement("b");
+ heading.textContent="Choose a character from "+p.name;
+ el.appendChild(heading);
+
  p.owned.forEach(id=>{
   const item=getCharacter(id);
   const row=document.createElement("div");
@@ -648,18 +616,18 @@ function showStealChoices(p){
   label.textContent=item?item.name:id;
   const btn=document.createElement("button");
   btn.textContent="STEAL";
-  btn.onclick=()=>{
-   socket.emit("stealCharacter",{targetId:p.id,characterId:id});
-  };
+  btn.onclick=()=>socket.emit("stealCharacter",{targetId:p.id,characterId:id});
   row.append(label,btn);
   el.appendChild(row);
  });
+
  const back=document.createElement("button");
  back.textContent="BACK";
  back.onclick=updateStealList;
  el.appendChild(back);
 }
 
+// ALL MAIN BUTTONS
 document.getElementById("shopOpen").onclick=()=>openModal("shop");
 document.getElementById("inventoryOpen").onclick=()=>openModal("inventory");
 document.getElementById("baseOpen").onclick=()=>openModal("base");
@@ -669,9 +637,16 @@ document.getElementById("dailyOpen").onclick=()=>openModal("daily");
 document.getElementById("rebirthOpen").onclick=()=>openModal("rebirth");
 document.getElementById("settingsOpen").onclick=()=>openModal("settings");
 
-document.getElementById("upgradeBase").onclick=()=>socket.emit("upgradeBase");
-document.getElementById("protectBase").onclick=()=>socket.emit("protectBase");
+document.getElementById("upgradeBase").onclick=()=>{
+ if(socket.connected)socket.emit("upgradeBase");
+ else notify("Connect to the game first!");
+};
+document.getElementById("protectBase").onclick=()=>{
+ if(socket.connected)socket.emit("protectBase");
+ else notify("Connect to the game first!");
+};
 document.getElementById("claimDaily").onclick=()=>socket.emit("dailyReward");
+
 document.getElementById("doRebirth").onclick=()=>{
  if(confirm("Are you sure? Rebirth resets your characters and base.")){
   socket.emit("rebirth");
@@ -697,9 +672,7 @@ document.getElementById("quality").onchange=e=>{
 
 document.getElementById("applyColor").onclick=()=>{
  avatarColor=new THREE.Color(document.getElementById("avatarColor").value).getHex();
- if(me){
-  me.children[0].material.color.setHex(avatarColor);
- }
+ if(me)me.children[0].material.color.setHex(avatarColor);
  notify("Avatar color updated");
 };
 
@@ -709,21 +682,98 @@ document.getElementById("jump").onclick=()=>{
 document.getElementById("sprint").onpointerdown=()=>sprinting=true;
 document.getElementById("sprint").onpointerup=()=>sprinting=false;
 document.getElementById("sprint").onpointercancel=()=>sprinting=false;
+document.getElementById("sprint").onpointerleave=()=>sprinting=false;
 
 document.getElementById("emoteButton").onclick=()=>{
  emoteUntil=performance.now()+1800;
- notify("💃 Sheru dance!");
+ notify("Sheru dance!");
 };
-
-document.getElementById("mapButton").onclick=()=>{
- notify("Shop: North-East • Your base: South-West");
-};
+document.getElementById("mapButton").onclick=()=>notify("Shop: North-East • Your base: South-West");
 
 document.getElementById("hideButton").onclick=()=>{
  const r=document.getElementById("right");
  r.style.display=r.style.display==="none"?"flex":"none";
 };
 
+// LIVE CHAT
+const chatPanel=document.getElementById("chatPanel");
+const chatMessages=document.getElementById("chatMessages");
+const chatText=document.getElementById("chatText");
+
+document.getElementById("chatOpen").onclick=()=>{
+ chatPanel.style.display=chatPanel.style.display==="block"?"none":"block";
+};
+
+document.getElementById("chatClose").onclick=()=>{
+ chatPanel.style.display="none";
+};
+
+function addChatMessage(data){
+ const row=document.createElement("div");
+
+ if(data.type==="system"){
+  row.className="chatSystem";
+  row.textContent=data.message;
+ }else{
+  row.className="chatMessage";
+  const name=document.createElement("b");
+  name.textContent=data.name+": ";
+  const message=document.createElement("span");
+  message.textContent=data.message;
+  row.append(name,message);
+ }
+
+ chatMessages.appendChild(row);
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+
+ while(chatMessages.children.length>50){
+  chatMessages.removeChild(chatMessages.firstChild);
+ }
+}
+
+function sendChat(){
+ const message=chatText.value.trim();
+ if(!message)return;
+
+ if(!socket.connected){
+  notify("Not connected to game server!");
+  return;
+ }
+
+ socket.emit("chatMessage",message);
+ chatText.value="";
+}
+
+document.getElementById("chatSend").onclick=sendChat;
+chatText.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendChat();
+});
+
+socket.on("chatHistory",history=>{
+ chatMessages.innerHTML="";
+ history.forEach(addChatMessage);
+});
+socket.on("chatMessage",addChatMessage);
+
+// FULLSCREEN
+document.getElementById("fullscreenButton").onclick=async()=>{
+ try{
+  if(!document.fullscreenElement){
+   await document.documentElement.requestFullscreen();
+  }else{
+   await document.exitFullscreen();
+  }
+ }catch(error){
+  notify("Fullscreen is not supported by this browser.");
+ }
+};
+
+document.addEventListener("fullscreenchange",()=>{
+ document.getElementById("fullscreenButton").textContent=
+  document.fullscreenElement?"⛶ EXIT FULL":"⛶ FULLSCREEN";
+});
+
+// KEYBOARD
 window.addEventListener("keydown",e=>{
  keys[e.code]=true;
  if(e.code==="Space"&&me&&me.position.y<=.02)velocityY=9;
@@ -734,6 +784,7 @@ window.addEventListener("keyup",e=>{
  if(e.code==="ShiftLeft"||e.code==="ShiftRight")sprinting=false;
 });
 
+// JOYSTICK
 const joystick=document.getElementById("joystick");
 const stick=document.getElementById("stick");
 let joyPointer=null;
@@ -764,6 +815,7 @@ function resetJoy(){
 joystick.addEventListener("pointerup",resetJoy);
 joystick.addEventListener("pointercancel",resetJoy);
 
+// CAMERA TOUCH
 const look=document.getElementById("look");
 let looking=false,lastX=0,lastY=0;
 look.addEventListener("pointerdown",e=>{
@@ -776,16 +828,18 @@ look.addEventListener("pointermove",e=>{
  if(!looking)return;
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
- lastX=e.clientX;lastY=e.clientY;
+ lastX=e.clientX;
+ lastY=e.clientY;
  yaw-=dx*.006*sensitivity;
  pitch=Math.max(-.65,Math.min(1.15,pitch+dy*.004*sensitivity));
 });
 look.addEventListener("pointerup",()=>looking=false);
 look.addEventListener("pointercancel",()=>looking=false);
 
+// GAME LOOP
 function animate(now=performance.now()){
  requestAnimationFrame(animate);
- if(!started||!renderer)return;
+ if(!started||!renderer||!me)return;
 
  const dt=Math.min((now-lastFrame)/1000,.04);
  lastFrame=now;
@@ -821,8 +875,7 @@ function animate(now=performance.now()){
  animateModel(me,len>.05,now/1000);
 
  for(const id in remote){
-  const p=players[id];
-  if(p)animateModel(remote[id],false,now/1000);
+  if(players[id])animateModel(remote[id],false,now/1000);
  }
 
  if(now<emoteUntil)me.rotation.y+=.04;
@@ -850,7 +903,7 @@ function animate(now=performance.now()){
   if(tsunamiMesh.position.z<-100)tsunamiMesh.position.z=140;
  }
 
- if(now-lastSend>100){
+ if(now-lastSend>100&&socket.connected){
   socket.emit("move",{x:me.position.x,z:me.position.z,rotation:me.rotation.y});
   lastSend=now;
  }
