@@ -3,920 +3,364 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STEAL A SHERU BHAI 9.0</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>STEAL A SHERU BHAI</title>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#80c8ee;color:white;font-family:Arial}
-button{border:0;border-radius:12px;padding:11px;background:#7554e8;color:white;font-weight:bold;cursor:pointer;touch-action:manipulation}
-button:active{transform:scale(.96)}
-input{padding:12px;border-radius:10px;border:0}
-#game{position:fixed;inset:0;z-index:0}
-#game canvas{display:block;width:100%;height:100%}
-.panel{background:linear-gradient(135deg,#18223bf2,#111a2df2);border:1px solid #ffffff30;border-radius:15px;padding:12px;box-shadow:0 6px 20px #0005}
-#top{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;z-index:10;pointer-events:none}
-#top>*{pointer-events:auto}
-#brand{font-size:13px;font-weight:900;color:#ffe36a}
-#coins{font-size:18px;color:#ffe36a;font-weight:900}
-#left{position:fixed;top:82px;left:8px;width:145px;font-size:12px;z-index:10}
-#right{position:fixed;top:80px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:20}
-#right button{width:118px;font-size:12px}
-#bottom{position:fixed;bottom:75px;right:12px;display:flex;gap:8px;z-index:20}
-.action{width:62px;height:62px;border-radius:50%;font-size:12px}
-#jump{background:#12aaa9}
-#sprint{background:#e98727}
-#joystick{position:fixed;bottom:22px;left:18px;width:120px;height:120px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;touch-action:none;z-index:20}
-#stick{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:white;pointer-events:none}
-#look{position:fixed;right:0;bottom:0;width:55%;height:55%;touch-action:none;z-index:1}
-#notice{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#111e;padding:12px 18px;border-radius:12px;display:none;z-index:150;text-align:center}
-#event{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);font-size:25px;font-weight:bold;text-align:center;display:none;z-index:30;text-shadow:0 3px 8px black}
-#menu{position:fixed;inset:0;background:linear-gradient(140deg,#131c36,#29195c,#0d233c);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
-#menu .panel{text-align:center;width:min(100%,390px);padding:28px}
-#menu h1{color:#ffe36a;font-size:28px}
-#playerName{width:90%;font-size:16px}
-#play{width:90%;margin-top:12px;background:linear-gradient(90deg,#ffb52e,#ed6c3d);font-size:17px;padding:15px}
-.modal{display:none;position:fixed;z-index:60;top:50%;left:50%;transform:translate(-50%,-50%);width:min(94%,430px);max-height:78vh;overflow:auto}
-.modal h2{color:#ffe36a;margin-top:5px}
-.item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;margin:6px 0;background:#ffffff12;border-radius:11px}
-.item button{white-space:nowrap;font-size:11px}
-.small{font-size:11px;color:#c2cce2}
-#bottomMenu{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:25;flex-wrap:wrap;justify-content:center;width:96%}
-#bottomMenu button{background:#171e36ed;font-size:10px;padding:9px}
-#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
-#quality{padding:9px;border-radius:8px}
-#chatPanel{display:none;position:fixed;z-index:80;right:10px;bottom:65px;width:min(92%,350px);height:340px;background:#111a2df5}
-.chatHeader{display:flex;justify-content:space-between;align-items:center;color:#ffe36a}
-#chatMessages{height:235px;overflow-y:auto;margin:10px 0;padding:8px;background:#ffffff0d;border-radius:10px;overflow-wrap:anywhere}
-.chatMessage{padding:6px;margin-bottom:5px;background:#ffffff12;border-radius:8px;font-size:12px}
-.chatMessage b{color:#ffe36a}
-.chatSystem{color:#9de5b2;font-size:11px;margin:7px}
-.chatInput{display:flex;gap:5px}
-.chatInput input{min-width:0;flex:1}
-.chatInput button{background:#16a085}
-#right button,#bottom button,#bottomMenu button,.modal button,#chatPanel button{position:relative;pointer-events:auto}
-@media(min-width:800px){
- #joystick{display:none}
- #look{width:45%;height:75%}
- #left{width:180px}
- #bottom{bottom:25px}
-}
-@media(max-height:500px){
- #right{top:55px;gap:3px}
- #right button{padding:7px}
- #left{top:55px}
- #bottomMenu{bottom:3px}
- #bottom{bottom:55px}
-}
+body{margin:0;overflow:hidden;background:#071426;color:white;font-family:Arial}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:11px 15px;background:#12c987;color:#041b18;font-weight:bold}
+input{width:100%;padding:13px;margin:6px 0;border:1px solid #42566b;border-radius:9px;background:#10243a;color:white}
+#auth{position:fixed;inset:0;z-index:20;background:linear-gradient(135deg,#071426,#123d52);display:flex;align-items:center;justify-content:center;padding:18px}
+.panel{width:min(390px,100%);background:#10243a;border:1px solid #2b5870;border-radius:20px;padding:22px}
+.logo{text-align:center;font-size:27px;font-weight:1000;color:#25e5a2}
+.sub{text-align:center;color:#a8bfd0;margin:10px}
+.authrow{display:flex;gap:8px;margin-top:10px}
+.authrow button{flex:1}
+#authMsg{min-height:22px;color:#ffca70;font-size:13px;margin-top:10px;text-align:center}
+#game{display:none}
+#hud{position:fixed;top:10px;left:10px;right:10px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.stat{background:#061726dd;border:1px solid #31536a;padding:9px 12px;border-radius:12px;font-weight:bold;font-size:13px}
+#buttons{position:fixed;right:10px;top:90px;z-index:5;display:flex;flex-direction:column;gap:7px}
+#buttons button{min-width:105px;font-size:12px}
+#leftControls{position:fixed;bottom:22px;left:18px;z-index:5;display:flex;gap:10px}
+#leftControls button{width:48px;height:48px;border-radius:50%;background:#153e58;color:white}
+#rightControls{position:fixed;bottom:25px;right:18px;z-index:5;display:flex;gap:9px}
+#rightControls button{width:55px;height:55px;border-radius:50%}
+#message{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:7;background:#102c40;padding:10px 15px;border-radius:10px;display:none}
+#modal{display:none;position:fixed;inset:0;z-index:10;background:#000a;align-items:center;justify-content:center;padding:15px}
+.modalbox{background:#10243a;border:1px solid #3d657c;border-radius:18px;padding:18px;width:min(420px,100%);max-height:80vh;overflow:auto}
+.modalbox h2{color:#25e5a2}
+.item{padding:10px;background:#19364d;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item button{padding:8px}
+#chat{position:fixed;bottom:100px;left:10px;width:190px;z-index:5;background:#061726cc;border-radius:12px;padding:8px}
+#chatLog{height:65px;overflow:auto;font-size:11px}
+#chatInput{padding:8px;font-size:12px}
+@media(max-width:500px){#buttons button{min-width:85px;padding:9px 5px;font-size:11px}.stat{font-size:11px;padding:7px}}
 </style>
 </head>
-
 <body>
-<div id="game"></div>
-
-<div id="menu">
+<div id="auth">
  <div class="panel">
-  <div style="font-size:55px">🐾</div>
-  <h1>STEAL A SHERU BHAI</h1>
-  <p>COLLECT • STEAL • BUILD • SURVIVE</p>
-  <input id="playerName" maxlength="16" placeholder="Your player name">
-  <br><button id="play">▶ PLAY NOW</button>
-  <p class="small">ONLINE MULTIPLAYER • UP TO 10 PLAYERS</p>
+  <div class="logo">🌍 STEAL A SHERU BHAI</div>
+  <div class="sub">Multiplayer • Collect • Build • Steal</div>
+  <input id="username" maxlength="18" placeholder="Username">
+  <input id="password" type="password" maxlength="72" placeholder="Password">
+  <div class="authrow">
+   <button onclick="authenticate('login')">LOGIN</button>
+   <button onclick="authenticate('register')">REGISTER</button>
+  </div>
+  <div id="authMsg">Create an account or login to play.</div>
  </div>
 </div>
 
-<div id="top">
- <div class="panel">
-  <div id="brand">🐾 SHERU WORLD 9.0</div>
-  <div id="coins">🪙 500</div>
+<div id="game">
+ <div id="hud">
+  <div class="stat">🪙 <span id="coins">0</span></div>
+  <div class="stat">👥 <span id="online">1</span>/10 ONLINE</div>
+  <div class="stat">🏠 Lv <span id="level">1</span></div>
+  <div class="stat">❤️ <span id="baseHealth">100</span></div>
+  <div class="stat">⭐ Rebirth <span id="rebirths">0</span></div>
  </div>
- <div class="panel" style="text-align:right">
-  <b id="playerLabel">Player</b>
-  <div class="small" id="online">Online: 0/10</div>
+ <div id="buttons">
+  <button onclick="openMenu('shop')">🛒 SHOP</button>
+  <button onclick="openMenu('inventory')">🎒 INVENTORY</button>
+  <button onclick="openMenu('base')">🏠 MY BASE</button>
+  <button onclick="teleportBase()">📍 TELEPORT</button>
+  <button onclick="openMenu('daily')">🎁 DAILY</button>
+  <button onclick="openMenu('trade')">🤝 TRADE</button>
+  <button onclick="openMenu('settings')">⚙️ SETTINGS</button>
+ </div>
+ <div id="leftControls">
+  <button id="forward">↑</button><button id="left">←</button>
+  <button id="back">↓</button><button id="right">→</button>
+ </div>
+ <div id="rightControls">
+  <button id="jump">⬆</button><button id="sprint">⚡</button>
+ </div>
+ <div id="chat">
+  <div id="chatLog">Welcome to Sheru World!</div>
+  <input id="chatInput" placeholder="Message..." maxlength="180">
+  <button style="width:100%;padding:7px" onclick="sendChat()">SEND</button>
  </div>
 </div>
-
-<div id="left" class="panel">
- <b>🏆 PROGRESS</b>
- <div class="small">Characters: <span id="ownedCount">0</span></div>
- <div class="small">Base: Level <span id="baseLevel">1</span></div>
- <div class="small">Rebirths: <span id="rebirthCount">0</span></div>
- <div class="small">Nearby players: <span id="nearbyCount">0</span></div>
-</div>
-
-<div id="right">
- <button id="camera">📷 CAMERA</button>
- <button id="shopOpen">🛒 SHOP</button>
- <button id="inventoryOpen">🎒 INVENTORY</button>
- <button id="baseOpen">🏠 MY BASE</button>
- <button id="tradeOpen">🔁 TRADE</button>
- <button id="stealOpen">🥷 STEAL</button>
- <button id="dailyOpen">🎁 DAILY</button>
- <button id="rebirthOpen">🌟 REBIRTH</button>
- <button id="settingsOpen">⚙ SETTINGS</button>
-</div>
-
-<div id="bottom">
- <button id="jump" class="action">⬆<br>JUMP</button>
- <button id="sprint" class="action">🏃<br>RUN</button>
-</div>
-
-<div id="joystick"><div id="stick"></div></div>
-<div id="look"></div>
-<div id="crosshair">+</div>
-<div id="notice"></div>
-<div id="event">🌊 TSUNAMI INCOMING!<br>FIND HIGH GROUND!</div>
-
-<div id="bottomMenu">
- <button id="mapButton">🗺 MAP</button>
- <button id="emoteButton">💃 EMOTE</button>
- <button id="chatOpen">💬 CHAT</button>
- <button id="fullscreenButton">⛶ FULLSCREEN</button>
- <button id="hideButton">◀ HIDE</button>
-</div>
-
-<div id="chatPanel" class="panel">
- <div class="chatHeader">
-  <b>💬 SHERU LIVE CHAT</b>
-  <button id="chatClose">✕</button>
- </div>
- <div id="chatMessages">
-  <p class="small">Welcome to Sheru World!</p>
- </div>
- <div class="chatInput">
-  <input id="chatText" maxlength="180" placeholder="Write a message...">
-  <button id="chatSend">SEND</button>
+<div id="message"></div>
+<div id="modal">
+ <div class="modalbox">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <h2 id="modalTitle">MENU</h2><button onclick="closeMenu()">✕</button>
+  </div>
+  <div id="modalContent"></div>
  </div>
 </div>
 
-<div id="shop" class="panel modal">
- <h2>🛒 SHERU SHOP</h2>
- <p class="small">Buy original characters and earn coins!</p>
- <div id="shopItems"></div>
- <button onclick="closeModal('shop')">CLOSE</button>
-</div>
+<script>
+let socket=null,me=null,players={},characters=[];
+let scene,camera,renderer,clock,avatar,inventory=[],coins=0;
+let baseLevel=1,rebirths=0,baseHealth=100;
+let keys={},velocityY=0,isJumping=false,isSprinting=false;
+let playerName="",lastMove=0,baseGroup=null;
+const $=id=>document.getElementById(id);
 
-<div id="inventory" class="panel modal">
- <h2>🎒 YOUR INVENTORY</h2>
- <div id="inventoryItems"></div>
- <button onclick="closeModal('inventory')">CLOSE</button>
-</div>
-
-<div id="base" class="panel modal">
- <h2>🏠 MY BASE</h2>
- <p id="baseInfo">Base Level 1</p>
- <p class="small">Your characters earn coins automatically.</p>
- <button id="upgradeBase">⬆ UPGRADE BASE</button>
- <button id="protectBase">🛡 PROTECT BASE</button>
- <button onclick="closeModal('base')">CLOSE</button>
-</div>
-
-<div id="trade" class="panel modal">
- <h2>🔁 PLAYER TRADING</h2>
- <p class="small">Trade with nearby players.</p>
- <div id="tradePlayers"></div>
- <button onclick="closeModal('trade')">CLOSE</button>
-</div>
-
-<div id="steal" class="panel modal">
- <h2>🥷 STEAL CHARACTERS</h2>
- <p class="small">Get close to another player to attempt a steal.</p>
- <div id="stealPlayers"></div>
- <button onclick="closeModal('steal')">CLOSE</button>
-</div>
-
-<div id="daily" class="panel modal">
- <h2>🎁 DAILY REWARD</h2>
- <p>Claim your daily reward of 500 coins.</p>
- <button id="claimDaily">CLAIM 500 COINS</button>
- <button onclick="closeModal('daily')">CLOSE</button>
-</div>
-
-<div id="rebirth" class="panel modal">
- <h2>🌟 REBIRTH</h2>
- <p>Requires Base Level 10 and 10,000 coins.</p>
- <p class="small">Rebirth resets your base and characters.</p>
- <button id="doRebirth">REBIRTH NOW</button>
- <button onclick="closeModal('rebirth')">CLOSE</button>
-</div>
-
-<div id="settings" class="panel modal">
- <h2>⚙ SETTINGS</h2>
- <p>Movement style</p>
- <button id="robloxStyle">ROBLOX STYLE</button>
- <button id="realStyle">REALISTIC</button>
- <p>Camera sensitivity</p>
- <input id="sensitivity" type="range" min=".3" max="2.5" step=".1" value="1">
- <p>Graphics</p>
- <select id="quality">
-  <option value="low">Low</option>
-  <option value="medium" selected>Medium</option>
-  <option value="high">High</option>
- </select>
- <p>Avatar color</p>
- <input id="avatarColor" type="color" value="#398de8">
- <button id="applyColor">APPLY COLOR</button>
- <button onclick="closeModal('settings')">CLOSE</button>
-</div>
-
-<script src="/socket.io/socket.io.js"></script>
-<script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-
-const socket=window.io({autoConnect:false});
-const root=document.getElementById("game");
-
-let scene,camera,renderer,me;
-let myId=null,started=false,firstSync=false;
-let cameraMode=3,cameraDistance=8,yaw=0,pitch=.2;
-let sensitivity=1,sprinting=false,velocityY=0;
-let avatarColor=0x398de8;
-let coins=500,owned=[],baseLevel=1,rebirths=0;
-let players={},remote={};
-let keys={},joy={x:0,y:0};
-let lastSend=0,lastFrame=performance.now();
-let characterList=[];
-let tsunamiMesh=null,tsunamiActive=false;
-let emoteUntil=0;
-
-const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
-const box=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
-
-function addBox(x,y,z,w,h,d,c){
- const m=box(w,h,d,c);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- scene.add(m);
- return m;
+async function authenticate(type){
+ const username=$("username").value.trim();
+ const password=$("password").value;
+ if(!username||!password){$("authMsg").textContent="Enter username and password.";return}
+ $("authMsg").textContent="Please wait...";
+ try{
+  const r=await fetch("/api/"+type,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({username,password})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||data.message||"Authentication failed");
+  if(!data.token)throw new Error("No login token received");
+  localStorage.setItem("sheru_token",data.token);
+  playerName=data.username||username;
+  startGame();
+ }catch(e){$("authMsg").textContent=e.message}
 }
-
-function buildWorld(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x87c9ec);
- scene.fog=new THREE.Fog(0x87c9ec,100,340);
-
- camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
- renderer.shadowMap.enabled=true;
- root.appendChild(renderer.domElement);
-
- scene.add(new THREE.HemisphereLight(0xffffff,0x557755,2));
- const sun=new THREE.DirectionalLight(0xffffff,2);
- sun.position.set(70,100,40);
- sun.castShadow=true;
- scene.add(sun);
-
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat(0x49a65d));
- ground.rotation.x=-Math.PI/2;
- ground.receiveShadow=true;
- scene.add(ground);
-
- addBox(0,.05,0,17,.1,400,0x444a54);
- addBox(0,.05,0,400,.1,17,0x444a54);
-
- for(let i=-180;i<180;i+=20){
-  addBox(0,.12,i,.25,.04,7,0xffffff);
-  addBox(i,.12,0,7,.04,.25,0xffffff);
- }
-
- for(let i=0;i<55;i++){
-  const x=(Math.random()-.5)*280;
-  const z=(Math.random()-.5)*280;
-  if(Math.abs(x)<30||Math.abs(z)<30)continue;
-  const h=8+Math.random()*25;
-  addBox(x,h/2,z,8+Math.random()*7,h,8+Math.random()*7,
-   [0x8293aa,0x9b9baf,0xbca38b,0x6f899d][i%4]);
- }
-
- for(let i=0;i<100;i++){
-  const x=(Math.random()-.5)*310;
-  const z=(Math.random()-.5)*310;
-  if(Math.abs(x)<35&&Math.abs(z)<35)continue;
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,3,7),mat(0x79502b));
-  trunk.position.set(x,1.5,z);
-  scene.add(trunk);
-  const leaves=new THREE.Mesh(new THREE.ConeGeometry(2.3,6,7),mat(0x176b35));
-  leaves.position.set(x,5,z);
-  scene.add(leaves);
- }
-
- for(let i=0;i<16;i++){
-  const m=new THREE.Mesh(new THREE.ConeGeometry(22+Math.random()*15,40+Math.random()*20,6),mat(0x738a76));
-  const a=i/16*Math.PI*2;
-  m.position.set(Math.cos(a)*165,20,Math.sin(a)*165);
-  scene.add(m);
- }
-
- addBox(28,.5,-28,20,1,16,0x167eb3);
- addBox(28,3,-28,16,5,12,0x49a9d5);
- addBox(28,5.7,-28,18,.7,14,0x164c7c);
-
- addBox(-28,.5,-28,21,1,21,0x986e43);
- addBox(-28,3,-28,15,5,15,0xd5aa70);
- addBox(-28,5.8,-28,16,.7,16,0x604127);
-
- addBox(28,1,-12,34,1,5,0x252d40);
- for(let i=0;i<12;i++)addBox(12+i*3,1.55,-12,.15,.1,4,0x8e9bb1);
-
- for(let i=0;i<12;i++)addBox(45+i*6,3+Math.sin(i)*2,22+Math.cos(i)*8,5,1,5,0xb27b3d);
-}
-
-function makeAvatar(color=avatarColor){
- const g=new THREE.Group();
- const skin=mat(0xffd0a5);
- const shirt=mat(color);
- const pants=mat(0x263750);
-
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,8),shirt);
- body.position.y=1.2;
- body.castShadow=true;
- g.add(body);
-
- const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);
- head.position.y=2.1;
- g.add(head);
-
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.4,16,8),mat(0x38251b));
- hair.scale.y=.5;
- hair.position.y=2.37;
- g.add(hair);
-
- const arms=[],legs=[];
- for(const x of [-.58,.58]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.5,4,8),skin);
-  arm.position.set(x,1.25,0);
-  g.add(arm);
-  arms.push(arm);
- }
- for(const x of [-.22,.22]){
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.55,4,8),pants);
-  leg.position.set(x,.38,0);
-  g.add(leg);
-  legs.push(leg);
- }
- g.userData={arms,legs,body,head};
- return g;
-}
-
-function animateModel(model,moving,t){
- const d=model.userData;
- if(!d)return;
- const swing=moving?Math.sin(t*11)*.65:Math.sin(t*2)*.04;
- d.legs.forEach((l,i)=>l.rotation.x=i===0?swing:-swing);
- d.arms.forEach((a,i)=>a.rotation.x=i===0?-swing:swing);
- d.body.position.y=1.2+(moving?Math.abs(Math.sin(t*11))*.05:0);
-}
-
-function notify(message){
- const el=document.getElementById("notice");
- el.textContent=message;
- el.style.display="block";
- clearTimeout(notify.timer);
- notify.timer=setTimeout(()=>el.style.display="none",2600);
-}
-
-function openModal(id){
- document.querySelectorAll(".modal").forEach(m=>m.style.display="none");
- document.getElementById(id).style.display="block";
-}
-
-window.closeModal=id=>{
- const el=document.getElementById(id);
- if(el)el.style.display="none";
-};
 
 function startGame(){
- if(started)return;
-
- started=true;
- document.getElementById("menu").style.display="none";
-
- try{
-  buildWorld();
-  me=makeAvatar();
-  scene.add(me);
-  socket.connect();
-  socket.emit("setName",document.getElementById("playerName").value||"SheruPlayer");
-  lastFrame=performance.now();
-  animate();
- }catch(error){
-  console.error(error);
-  notify("Game loading error. Refresh the page.");
- }
+ $("auth").style.display="none";
+ $("game").style.display="block";
+ init3D();connectServer();animate();
 }
 
-document.getElementById("play").onclick=startGame;
-
-socket.on("connect_error",()=>notify("Connection error. Refresh and try again."));
-socket.on("disconnect",()=>notify("Disconnected from server."));
-socket.on("welcome",data=>{
- myId=data.id;
- characterList=data.characters||[];
- document.getElementById("playerLabel").textContent=data.name;
- buildShop();
-});
-socket.on("serverFull",()=>notify("Server full! Try again later."));
-socket.on("notice",notify);
-
-function getCharacter(id){
- return characterList.find(c=>c.id===id);
-}
-
-function buildShop(){
- const list=document.getElementById("shopItems");
- list.innerHTML="";
- characterList.forEach(item=>{
-  const row=document.createElement("div");
-  row.className="item";
-  const info=document.createElement("div");
-  const name=document.createElement("b");
-  name.textContent=item.name;
-  const details=document.createElement("div");
-  details.className="small";
-  details.textContent=item.rarity+" • "+item.income+" coins / 5 sec";
-  info.append(name,document.createElement("br"),details);
-
-  const buy=document.createElement("button");
-  buy.textContent="🪙 "+item.price;
-  buy.onclick=()=>socket.emit("buyCharacter",item.id);
-  row.append(info,buy);
-  list.appendChild(row);
+function connectServer(){
+ socket=io({autoConnect:false,auth:{token:localStorage.getItem("sheru_token")}});
+ socket.on("connect",()=>showMessage("Connected to Sheru World!"));
+ socket.on("connect_error",e=>showMessage("Connection error: "+e.message));
+ socket.on("welcome",data=>{
+  if(data.player)updateMe(data.player);
+  if(data.players)updatePlayers(data.players);
+  if(data.characters)characters=data.characters;
  });
+ socket.on("gameState",data=>{
+  if(data.players)updatePlayers(data.players);
+  if(data.player)updateMe(data.player);
+  if(data.me)updateMe(data.me);
+  if(data.online!==undefined)$("online").textContent=data.online;
+ });
+ socket.on("playerLeft",id=>delete players[id]);
+ socket.on("chat",d=>addChat(d.username||"Player",d.message||""));
+ socket.on("chatMessage",d=>addChat(d.username||"Player",d.message||""));
+ socket.on("teleportBase",d=>{
+  if(avatar){avatar.position.x=Number(d.x)||0;avatar.position.z=Number(d.z)||0}
+  showMessage("Teleported to your base!");
+ });
+ socket.on("errorMessage",showMessage);
+ socket.connect();
 }
 
-socket.on("gameState",data=>{
- players={};
- data.players.forEach(p=>players[p.id]=p);
+function updateMe(p){
+ if(!p)return;
+ me=p;coins=Number(p.coins??coins);
+ inventory=p.owned||p.inventory||inventory;
+ baseLevel=Number(p.baseLevel??baseLevel);
+ rebirths=Number(p.rebirths??rebirths);
+ baseHealth=Number(p.baseHealth??baseHealth);
+ $("coins").textContent=coins;
+ $("level").textContent=baseLevel;
+ $("rebirths").textContent=rebirths;
+ $("baseHealth").textContent=baseHealth;
+}
+function updatePlayers(list){
+ if(Array.isArray(list)){
+  players={};list.forEach(p=>{if(p.id)players[p.id]=p});
+ }else if(list&&typeof list==="object")players=list;
+ $("online").textContent=Math.max(1,Object.keys(players).length);
+}
 
- const mine=players[myId];
- if(mine&&me){
-  if(!firstSync){
-   me.position.set(mine.x,0,mine.z);
-   firstSync=true;
+function init3D(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x82c9ee);
+ scene.fog=new THREE.Fog(0x82c9ee,80,190);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ document.body.appendChild(renderer.domElement);
+ renderer.domElement.style.position="fixed";
+ renderer.domElement.style.inset="0";
+ renderer.domElement.style.zIndex="0";
+ clock=new THREE.Clock();
+ scene.add(new THREE.HemisphereLight(0xffffff,0x536b45,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2);
+ sun.position.set(40,70,30);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({color:0x48a94f}));
+ ground.rotation.x=-Math.PI/2;scene.add(ground);
+ const road=new THREE.Mesh(new THREE.BoxGeometry(18,.15,220),new THREE.MeshStandardMaterial({color:0x444b55}));
+ road.position.y=.05;scene.add(road);
+ const road2=new THREE.Mesh(new THREE.BoxGeometry(220,.15,18),road.material);
+ road2.position.y=.05;scene.add(road2);
+ for(let i=0;i<45;i++){
+  const x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;
+  if(Math.abs(x)<15||Math.abs(z)<15)continue;
+  const tree=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),new THREE.MeshStandardMaterial({color:0x754322}));
+  trunk.position.y=1.5;
+  const leaves=new THREE.Mesh(new THREE.ConeGeometry(2.2,5,8),new THREE.MeshStandardMaterial({color:0x167d38}));
+  leaves.position.y=5;tree.add(trunk,leaves);tree.position.set(x,0,z);scene.add(tree);
+ }
+ addBuilding(28,-28,20,12,16,0xd98246);
+ addBuilding(-28,-28,21,13,21,0x6886bd);
+ addBuilding(30,28,18,11,15,0xc7a34c);
+ addBuilding(-30,28,18,12,15,0x9b68b7);
+ avatar=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1,1.6,.7),new THREE.MeshStandardMaterial({color:0x14d99b}));
+ body.position.y=1;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,16),new THREE.MeshStandardMaterial({color:0xffd0a3}));
+ head.position.y=2.05;avatar.add(body,head);scene.add(avatar);
+ camera.position.set(0,5,9);createBase();
+ window.addEventListener("resize",resize);
+}
+function addBuilding(x,z,w,h,d,color){
+ const g=new THREE.Group();
+ const house=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+ house.position.y=h/2;g.add(house);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,w*.42,4),new THREE.MeshStandardMaterial({color:0x633b30}));
+ roof.position.y=h+h*.2;roof.rotation.y=Math.PI/4;g.add(roof);
+ g.position.set(x,0,z);scene.add(g);
+}
+function createBase(){
+ baseGroup=new THREE.Group();
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(16,.4,16),new THREE.MeshStandardMaterial({color:0x18a77b}));
+ floor.position.y=.2;baseGroup.add(floor);
+ const wallMat=new THREE.MeshStandardMaterial({color:0x2c7890});
+ [[0,2,-7.8,16,.4],[0,2,7.8,16,.4],[-7.8,2,0,.4,16],[7.8,2,0,.4,16]].forEach(a=>{
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(a[3],4,a[4]),wallMat);
+  wall.position.set(a[0],a[1],a[2]);baseGroup.add(wall);
+ });
+ baseGroup.position.set(0,0,-85);scene.add(baseGroup);
+}
+function resize(){
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+}
+function animate(){
+ requestAnimationFrame(animate);if(!renderer)return;
+ const dt=Math.min(clock.getDelta(),.05);
+ let dx=0,dz=0;
+ if(keys.w||keys.ArrowUp)dz-=1;
+ if(keys.s||keys.ArrowDown)dz+=1;
+ if(keys.a||keys.ArrowLeft)dx-=1;
+ if(keys.d||keys.ArrowRight)dx+=1;
+ const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+ const speed=isSprinting?12:7;
+ if(avatar){
+  avatar.position.x+=dx*speed*dt;
+  avatar.position.z+=dz*speed*dt;
+  avatar.position.x=Math.max(-100,Math.min(100,avatar.position.x));
+  avatar.position.z=Math.max(-100,Math.min(100,avatar.position.z));
+  if(dx||dz)avatar.rotation.y=Math.atan2(dx,dz);
+  if(isJumping){
+   velocityY-=22*dt;avatar.position.y+=velocityY*dt;
+   if(avatar.position.y<=0){avatar.position.y=0;velocityY=0;isJumping=false}
   }
-  coins=mine.coins;
-  owned=mine.owned||[];
-  baseLevel=mine.baseLevel;
-  rebirths=mine.rebirths||0;
-
-  document.getElementById("coins").textContent="🪙 "+coins;
-  document.getElementById("ownedCount").textContent=owned.length;
-  document.getElementById("baseLevel").textContent=baseLevel;
-  document.getElementById("rebirthCount").textContent=rebirths;
-  document.getElementById("baseInfo").textContent="Base Level "+baseLevel;
- }
-
- document.getElementById("online").textContent="Online: "+data.players.length+"/10";
-
- for(const id in remote){
-  if(!players[id]){
-   scene.remove(remote[id]);
-   delete remote[id];
+  camera.position.x+=(avatar.position.x-camera.position.x)*.12;
+  camera.position.y+=(avatar.position.y+5-camera.position.y)*.12;
+  camera.position.z+=(avatar.position.z+9-camera.position.z)*.12;
+  camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z);
+  if(socket&&socket.connected&&Date.now()-lastMove>100){
+   lastMove=Date.now();
+   socket.emit("move",{x:avatar.position.x,z:avatar.position.z,rotation:avatar.rotation.y});
   }
  }
-
- for(const p of data.players){
-  if(p.id===myId)continue;
-  if(!remote[p.id]){
-   remote[p.id]=makeAvatar(0xf1a13b);
-   scene.add(remote[p.id]);
-  }
-  remote[p.id].position.set(p.x,0,p.z);
-  remote[p.id].rotation.y=p.rotation;
- }
-
- updateInventory();
- updateTradeList();
- updateStealList();
-});
-
-socket.on("playerMoved",p=>{
- if(p.id===myId||!scene)return;
- if(!remote[p.id]){
-  remote[p.id]=makeAvatar(0xf1a13b);
-  scene.add(remote[p.id]);
- }
- remote[p.id].position.set(p.x,0,p.z);
- remote[p.id].rotation.y=p.rotation;
-});
-
-socket.on("tradeIncoming",data=>{
- if(confirm(data.name+" wants to trade. Accept?")){
-  socket.emit("tradeAccept",{from:data.from});
- }else{
-  notify("Trade declined.");
- }
-});
-
-socket.on("tsunami",active=>{
- tsunamiActive=active;
- document.getElementById("event").style.display=active?"block":"none";
- if(active&&!tsunamiMesh&&scene){
-  tsunamiMesh=new THREE.Mesh(
-   new THREE.BoxGeometry(100,22,9),
-   new THREE.MeshStandardMaterial({color:0x168fe5,transparent:true,opacity:.8})
-  );
-  scene.add(tsunamiMesh);
-  tsunamiMesh.position.set(0,11,140);
- }
-});
-
-function updateInventory(){
- const el=document.getElementById("inventoryItems");
- el.innerHTML="";
- if(!owned.length){
-  el.textContent="No characters yet. Visit the shop!";
-  return;
- }
- owned.forEach(id=>{
-  const item=getCharacter(id);
-  const row=document.createElement("div");
-  row.className="item";
-  const label=document.createElement("span");
-  label.textContent="🐾 "+(item?item.name:id);
-  const income=document.createElement("b");
-  income.textContent=(item?item.income:0)+" / 5 sec";
-  row.append(label,income);
-  el.appendChild(row);
- });
-}
-
-function nearestPlayers(){
- if(!me)return [];
- return Object.values(players).filter(p=>
-  p.id!==myId&&Math.hypot(p.x-me.position.x,p.z-me.position.z)<15
- );
-}
-
-function updateTradeList(){
- const el=document.getElementById("tradePlayers");
- el.innerHTML="";
- const nearby=nearestPlayers();
- document.getElementById("nearbyCount").textContent=nearby.length;
- if(!nearby.length){
-  el.textContent="No nearby players. Find someone in the world!";
-  return;
- }
- nearby.forEach(p=>{
-  const row=document.createElement("div");
-  row.className="item";
-  const label=document.createElement("span");
-  label.textContent=p.name+" • "+p.owned.length+" characters";
-  const btn=document.createElement("button");
-  btn.textContent="TRADE";
-  btn.disabled=!owned.length;
-  btn.onclick=()=>{
-   if(!owned.length)return notify("Buy a character first!");
-   socket.emit("tradeOffer",{targetId:p.id,characterId:owned[0]});
-  };
-  row.append(label,btn);
-  el.appendChild(row);
- });
-}
-
-function updateStealList(){
- const el=document.getElementById("stealPlayers");
- el.innerHTML="";
- const nearby=nearestPlayers();
- if(!nearby.length){
-  el.textContent="No nearby players. Get closer to another player.";
-  return;
- }
- nearby.forEach(p=>{
-  const row=document.createElement("div");
-  row.className="item";
-  const label=document.createElement("span");
-  label.textContent=p.name+" • "+p.owned.length+" characters";
-  const btn=document.createElement("button");
-  btn.textContent="VIEW";
-  btn.onclick=()=>{
-   if(!p.owned.length)return notify("This player has no characters!");
-   showStealChoices(p);
-  };
-  row.append(label,btn);
-  el.appendChild(row);
- });
-}
-
-function showStealChoices(p){
- const el=document.getElementById("stealPlayers");
- el.innerHTML="";
- const heading=document.createElement("b");
- heading.textContent="Choose a character from "+p.name;
- el.appendChild(heading);
-
- p.owned.forEach(id=>{
-  const item=getCharacter(id);
-  const row=document.createElement("div");
-  row.className="item";
-  const label=document.createElement("span");
-  label.textContent=item?item.name:id;
-  const btn=document.createElement("button");
-  btn.textContent="STEAL";
-  btn.onclick=()=>socket.emit("stealCharacter",{targetId:p.id,characterId:id});
-  row.append(label,btn);
-  el.appendChild(row);
- });
-
- const back=document.createElement("button");
- back.textContent="BACK";
- back.onclick=updateStealList;
- el.appendChild(back);
-}
-
-// ALL MAIN BUTTONS
-document.getElementById("shopOpen").onclick=()=>openModal("shop");
-document.getElementById("inventoryOpen").onclick=()=>openModal("inventory");
-document.getElementById("baseOpen").onclick=()=>openModal("base");
-document.getElementById("tradeOpen").onclick=()=>openModal("trade");
-document.getElementById("stealOpen").onclick=()=>openModal("steal");
-document.getElementById("dailyOpen").onclick=()=>openModal("daily");
-document.getElementById("rebirthOpen").onclick=()=>openModal("rebirth");
-document.getElementById("settingsOpen").onclick=()=>openModal("settings");
-
-document.getElementById("upgradeBase").onclick=()=>{
- if(socket.connected)socket.emit("upgradeBase");
- else notify("Connect to the game first!");
-};
-document.getElementById("protectBase").onclick=()=>{
- if(socket.connected)socket.emit("protectBase");
- else notify("Connect to the game first!");
-};
-document.getElementById("claimDaily").onclick=()=>socket.emit("dailyReward");
-
-document.getElementById("doRebirth").onclick=()=>{
- if(confirm("Are you sure? Rebirth resets your characters and base.")){
-  socket.emit("rebirth");
- }
-};
-
-document.getElementById("camera").onclick=()=>{
- cameraMode=cameraMode===3?1:3;
- document.getElementById("camera").textContent=cameraMode===3?"📷 CAMERA":"👁 FIRST PERSON";
-};
-
-document.getElementById("sensitivity").oninput=e=>sensitivity=Number(e.target.value);
-document.getElementById("robloxStyle").onclick=()=>notify("Roblox-style movement selected");
-document.getElementById("realStyle").onclick=()=>notify("Realistic movement selected");
-
-document.getElementById("quality").onchange=e=>{
- if(renderer){
-  const q=e.target.value;
-  renderer.setPixelRatio(q==="high"?Math.min(devicePixelRatio,2):q==="medium"?Math.min(devicePixelRatio,1.4):1);
-  notify(q+" graphics selected");
- }
-};
-
-document.getElementById("applyColor").onclick=()=>{
- avatarColor=new THREE.Color(document.getElementById("avatarColor").value).getHex();
- if(me)me.children[0].material.color.setHex(avatarColor);
- notify("Avatar color updated");
-};
-
-document.getElementById("jump").onclick=()=>{
- if(me&&me.position.y<=.02)velocityY=9;
-};
-document.getElementById("sprint").onpointerdown=()=>sprinting=true;
-document.getElementById("sprint").onpointerup=()=>sprinting=false;
-document.getElementById("sprint").onpointercancel=()=>sprinting=false;
-document.getElementById("sprint").onpointerleave=()=>sprinting=false;
-
-document.getElementById("emoteButton").onclick=()=>{
- emoteUntil=performance.now()+1800;
- notify("Sheru dance!");
-};
-document.getElementById("mapButton").onclick=()=>notify("Shop: North-East • Your base: South-West");
-
-document.getElementById("hideButton").onclick=()=>{
- const r=document.getElementById("right");
- r.style.display=r.style.display==="none"?"flex":"none";
-};
-
-// LIVE CHAT
-const chatPanel=document.getElementById("chatPanel");
-const chatMessages=document.getElementById("chatMessages");
-const chatText=document.getElementById("chatText");
-
-document.getElementById("chatOpen").onclick=()=>{
- chatPanel.style.display=chatPanel.style.display==="block"?"none":"block";
-};
-
-document.getElementById("chatClose").onclick=()=>{
- chatPanel.style.display="none";
-};
-
-function addChatMessage(data){
- const row=document.createElement("div");
-
- if(data.type==="system"){
-  row.className="chatSystem";
-  row.textContent=data.message;
- }else{
-  row.className="chatMessage";
-  const name=document.createElement("b");
-  name.textContent=data.name+": ";
-  const message=document.createElement("span");
-  message.textContent=data.message;
-  row.append(name,message);
- }
-
- chatMessages.appendChild(row);
- chatMessages.scrollTop=chatMessages.scrollHeight;
-
- while(chatMessages.children.length>50){
-  chatMessages.removeChild(chatMessages.firstChild);
- }
-}
-
-function sendChat(){
- const message=chatText.value.trim();
- if(!message)return;
-
- if(!socket.connected){
-  notify("Not connected to game server!");
-  return;
- }
-
- socket.emit("chatMessage",message);
- chatText.value="";
-}
-
-document.getElementById("chatSend").onclick=sendChat;
-chatText.addEventListener("keydown",e=>{
- if(e.key==="Enter")sendChat();
-});
-
-socket.on("chatHistory",history=>{
- chatMessages.innerHTML="";
- history.forEach(addChatMessage);
-});
-socket.on("chatMessage",addChatMessage);
-
-// FULLSCREEN
-document.getElementById("fullscreenButton").onclick=async()=>{
- try{
-  if(!document.fullscreenElement){
-   await document.documentElement.requestFullscreen();
-  }else{
-   await document.exitFullscreen();
-  }
- }catch(error){
-  notify("Fullscreen is not supported by this browser.");
- }
-};
-
-document.addEventListener("fullscreenchange",()=>{
- document.getElementById("fullscreenButton").textContent=
-  document.fullscreenElement?"⛶ EXIT FULL":"⛶ FULLSCREEN";
-});
-
-// KEYBOARD
-window.addEventListener("keydown",e=>{
- keys[e.code]=true;
- if(e.code==="Space"&&me&&me.position.y<=.02)velocityY=9;
- if(e.code==="ShiftLeft"||e.code==="ShiftRight")sprinting=true;
-});
-window.addEventListener("keyup",e=>{
- keys[e.code]=false;
- if(e.code==="ShiftLeft"||e.code==="ShiftRight")sprinting=false;
-});
-
-// JOYSTICK
-const joystick=document.getElementById("joystick");
-const stick=document.getElementById("stick");
-let joyPointer=null;
-
-joystick.addEventListener("pointerdown",e=>{
- joyPointer=e.pointerId;
- joystick.setPointerCapture(e.pointerId);
- updateJoy(e);
-});
-joystick.addEventListener("pointermove",e=>{
- if(e.pointerId===joyPointer)updateJoy(e);
-});
-function updateJoy(e){
- const r=joystick.getBoundingClientRect();
- let x=e.clientX-(r.left+r.width/2);
- let y=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(x,y);
- if(len>42){x=x/len*42;y=y/len*42;}
- joy.x=x/42;
- joy.y=y/42;
- stick.style.transform=`translate(${x}px,${y}px)`;
-}
-function resetJoy(){
- joyPointer=null;
- joy.x=0;joy.y=0;
- stick.style.transform="translate(0,0)";
-}
-joystick.addEventListener("pointerup",resetJoy);
-joystick.addEventListener("pointercancel",resetJoy);
-
-// CAMERA TOUCH
-const look=document.getElementById("look");
-let looking=false,lastX=0,lastY=0;
-look.addEventListener("pointerdown",e=>{
- looking=true;
- lastX=e.clientX;
- lastY=e.clientY;
- look.setPointerCapture(e.pointerId);
-});
-look.addEventListener("pointermove",e=>{
- if(!looking)return;
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
- lastX=e.clientX;
- lastY=e.clientY;
- yaw-=dx*.006*sensitivity;
- pitch=Math.max(-.65,Math.min(1.15,pitch+dy*.004*sensitivity));
-});
-look.addEventListener("pointerup",()=>looking=false);
-look.addEventListener("pointercancel",()=>looking=false);
-
-// GAME LOOP
-function animate(now=performance.now()){
- requestAnimationFrame(animate);
- if(!started||!renderer||!me)return;
-
- const dt=Math.min((now-lastFrame)/1000,.04);
- lastFrame=now;
-
- let forward=0,side=0;
- if(keys.KeyW||keys.ArrowUp)forward++;
- if(keys.KeyS||keys.ArrowDown)forward--;
- if(keys.KeyD||keys.ArrowRight)side++;
- if(keys.KeyA||keys.ArrowLeft)side--;
-
- forward-=joy.y;
- side+=joy.x;
-
- const len=Math.hypot(forward,side);
- if(len>1){forward/=len;side/=len;}
-
- const speed=sprinting?13:7;
- const dx=(side*Math.cos(yaw)-forward*Math.sin(yaw))*speed*dt;
- const dz=(side*Math.sin(yaw)+forward*Math.cos(yaw))*speed*dt;
-
- me.position.x+=dx;
- me.position.z+=dz;
-
- if(len>.05)me.rotation.y=Math.atan2(dx,dz);
-
- velocityY-=22*dt;
- me.position.y+=velocityY*dt;
- if(me.position.y<0){me.position.y=0;velocityY=0;}
-
- me.position.x=Math.max(-185,Math.min(185,me.position.x));
- me.position.z=Math.max(-185,Math.min(185,me.position.z));
-
- animateModel(me,len>.05,now/1000);
-
- for(const id in remote){
-  if(players[id])animateModel(remote[id],false,now/1000);
- }
-
- if(now<emoteUntil)me.rotation.y+=.04;
-
- const target=new THREE.Vector3(
-  me.position.x,
-  me.position.y+(cameraMode===1?2.1:1.7),
-  me.position.z
- );
-
- if(cameraMode===1){
-  camera.position.copy(target);
- }else{
-  const horizontal=Math.cos(pitch)*cameraDistance;
-  camera.position.set(
-   target.x+Math.sin(yaw)*horizontal,
-   target.y+Math.sin(pitch)*cameraDistance,
-   target.z+Math.cos(yaw)*horizontal
-  );
- }
- camera.lookAt(target);
-
- if(tsunamiActive&&tsunamiMesh){
-  tsunamiMesh.position.z-=12*dt;
-  if(tsunamiMesh.position.z<-100)tsunamiMesh.position.z=140;
- }
-
- if(now-lastSend>100&&socket.connected){
-  socket.emit("move",{x:me.position.x,z:me.position.z,rotation:me.rotation.y});
-  lastSend=now;
- }
-
  renderer.render(scene,camera);
 }
-
-window.addEventListener("resize",()=>{
- if(!renderer||!camera)return;
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.key===" ")jump()});
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function holdButton(id,key){
+ const el=$(id);
+ el.addEventListener("touchstart",e=>{e.preventDefault();keys[key]=true},{passive:false});
+ el.addEventListener("touchend",()=>keys[key]=false);
+ el.addEventListener("mousedown",()=>keys[key]=true);
+ el.addEventListener("mouseup",()=>keys[key]=false);
+ el.addEventListener("mouseleave",()=>keys[key]=false);
+}
+holdButton("forward","w");holdButton("back","s");
+holdButton("left","a");holdButton("right","d");
+$("jump").onclick=jump;
+$("sprint").onpointerdown=()=>isSprinting=true;
+$("sprint").onpointerup=()=>isSprinting=false;
+$("sprint").onpointerleave=()=>isSprinting=false;
+function jump(){if(!isJumping){isJumping=true;velocityY=9}}
+function emit(event,data={}){
+ if(!socket||!socket.connected){showMessage("Not connected to server");return}
+ socket.emit(event,data);
+}
+function teleportBase(){emit("teleportBase")}
+function sendChat(){
+ const message=$("chatInput").value.trim();if(!message)return;
+ emit("chat",{message});$("chatInput").value="";
+}
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+function addChat(name,message){
+ const line=document.createElement("div");line.textContent=name+": "+message;
+ $("chatLog").appendChild(line);$("chatLog").scrollTop=$("chatLog").scrollHeight;
+}
+function showMessage(msg){
+ $("message").textContent=msg;$("message").style.display="block";
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>$("message").style.display="none",2500);
+}
+function openMenu(type){
+ const titles={shop:"🛒 CHARACTER SHOP",inventory:"🎒 YOUR INVENTORY",base:"🏠 YOUR BASE",daily:"🎁 DAILY REWARD",trade:"🤝 TRADE",settings:"⚙️ SETTINGS"};
+ $("modalTitle").textContent=titles[type]||"MENU";
+ const c=$("modalContent");c.innerHTML="";
+ if(type==="shop"){
+  if(!characters.length)c.textContent="Loading characters...";
+  characters.forEach(ch=>{
+   const row=document.createElement("div");row.className="item";
+   const info=document.createElement("span");
+   info.textContent=(ch.name||ch.id)+" • "+(ch.rarity||"Common")+" • 🪙 "+(ch.price||0);
+   const btn=document.createElement("button");btn.textContent="BUY";
+   btn.onclick=()=>emit("buyCharacter",{characterId:ch.id});
+   row.append(info,btn);c.append(row);
+  });
+ }else if(type==="inventory"){
+  if(!inventory.length)c.textContent="Your inventory is empty.";
+  inventory.forEach(id=>{
+   const row=document.createElement("div");row.className="item";
+   row.textContent=typeof id==="string"?id:(id.name||id.id||"Character");c.append(row);
+  });
+ }else if(type==="base"){
+  c.innerHTML="<p>Upgrade and protect your base.</p>";
+  addAction(c,"⬆ UPGRADE BASE","upgradeBase");
+  addAction(c,"🛡 PROTECT BASE","protectBase");
+  addAction(c,"📍 TELEPORT TO BASE",null);
+  addAction(c,"♻ REBIRTH","rebirth");
+ }else if(type==="daily"){
+  c.innerHTML="<p>Claim your daily reward!</p>";
+  addAction(c,"🎁 CLAIM REWARD","dailyReward");
+ }else if(type==="trade"){
+  c.innerHTML="<p>Enter the other player's ID and character ID.</p>";
+  const inp=document.createElement("input");inp.placeholder="Player ID";
+  const char=document.createElement("input");char.placeholder="Character ID";
+  const btn=document.createElement("button");btn.textContent="SEND TRADE OFFER";
+  btn.onclick=()=>emit("tradeOffer",{to:inp.value.trim(),characterId:char.value.trim()});
+  c.append(inp,char,btn);
+ }else if(type==="settings"){
+  c.textContent="Player: "+playerName;
+  addAction(c,"LOG OUT",null);
+ }
+ $("modal").style.display="flex";
+}
+function addAction(parent,label,event){
+ const b=document.createElement("button");b.textContent=label;
+ b.style.width="100%";b.style.margin="5px 0";
+ b.onclick=()=>{
+  if(event)emit(event,{});
+  else if(label.includes("TELEPORT"))teleportBase();
+  else if(label==="LOG OUT"){localStorage.removeItem("sheru_token");location.reload()}
+ };
+ parent.append(b);
+}
+function closeMenu(){$("modal").style.display="none"}
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeMenu()});
 </script>
 </body>
 </html>
