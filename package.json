@@ -1,7 +1,7 @@
 {
   "name": "steal-a-sheru-bhai",
-  "version": "6.0.0",
-  "description": "STEAL A SHERU BHAI online 3D multiplayer game",
+  "version": "7.0.0",
+  "description": "Online 3D Sheru multiplayer game",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
