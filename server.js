@@ -12,18 +12,20 @@ const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 10;
 
 const players = {};
-const items = [
-  { id: "sheru", name: "Sheru", price: 50, rarity: "Common", income: 2 },
-  { id: "pahadi", name: "Pahadi Sheru", price: 150, rarity: "Rare", income: 6 },
-  { id: "gold", name: "Golden Sheru", price: 500, rarity: "Epic", income: 15 },
-  { id: "king", name: "Sheru King", price: 1500, rarity: "Legendary", income: 40 },
-  { id: "mythic", name: "Mythic Sheru", price: 5000, rarity: "Mythic", income: 120 }
+
+const characters = [
+  { id: "sheru", name: "Baby Sheru", price: 50, rarity: "Common", income: 2, color: "#f5b942" },
+  { id: "pahadi", name: "Pahadi Sheru", price: 150, rarity: "Rare", income: 6, color: "#45b8a0" },
+  { id: "ninja", name: "Ninja Sheru", price: 300, rarity: "Rare", income: 10, color: "#5266d9" },
+  { id: "gold", name: "Golden Sheru", price: 700, rarity: "Epic", income: 20, color: "#ffcc35" },
+  { id: "king", name: "Sheru King", price: 1500, rarity: "Legendary", income: 45, color: "#e66d37" },
+  { id: "dragon", name: "Dragon Sheru", price: 3500, rarity: "Mythic", income: 100, color: "#b45ee8" }
 ];
 
-let tsunami = false;
-let nextId = 1;
+let tsunamiActive = false;
+let nextPlayer = 1;
 
-function publicPlayer(p) {
+function safePlayer(p) {
   return {
     id: p.id,
     name: p.name,
@@ -32,17 +34,19 @@ function publicPlayer(p) {
     rotation: p.rotation,
     coins: p.coins,
     owned: p.owned,
-    baseLevel: p.baseLevel,
-    emote: p.emote
+    baseLevel: p.baseLevel
   };
 }
 
 function broadcast() {
   io.emit("gameState", {
-    players: Object.values(players).map(publicPlayer),
-    tsunami,
-    items
+    players: Object.values(players).map(safePlayer),
+    tsunami: tsunamiActive
   });
+}
+
+function notice(id, message) {
+  io.to(id).emit("notice", message);
 }
 
 io.on("connection", socket => {
@@ -52,138 +56,172 @@ io.on("connection", socket => {
     return;
   }
 
-  const player = {
+  const p = {
     id: socket.id,
-    name: "Player" + nextId++,
-    x: Math.random() * 12 - 6,
-    z: Math.random() * 12 - 6,
+    name: "SheruPlayer" + nextPlayer++,
+    x: Math.random() * 10 - 5,
+    z: Math.random() * 10 - 5,
     rotation: 0,
     coins: 500,
     owned: [],
-    baseLevel: 1,
-    emote: ""
+    baseLevel: 1
   };
 
-  players[socket.id] = player;
+  players[socket.id] = p;
+
   socket.emit("welcome", {
-    id: socket.id,
-    name: player.name,
-    items
+    id: p.id,
+    name: p.name,
+    characters
   });
 
   broadcast();
 
   socket.on("setName", name => {
     if (typeof name !== "string") return;
-    player.name = name.trim().slice(0, 16) || player.name;
+    p.name = name.trim().slice(0, 16) || p.name;
     broadcast();
   });
 
   socket.on("move", data => {
-    if (!data || typeof data.x !== "number" ||
-        typeof data.z !== "number" ||
-        typeof data.rotation !== "number") return;
+    if (!data) return;
 
-    if (!Number.isFinite(data.x) ||
-        !Number.isFinite(data.z) ||
-        !Number.isFinite(data.rotation)) return;
+    const x = Number(data.x);
+    const z = Number(data.z);
+    const rotation = Number(data.rotation);
 
-    const dx = data.x - player.x;
-    const dz = data.z - player.z;
+    if (![x, z, rotation].every(Number.isFinite)) return;
 
-    if (Math.hypot(dx, dz) > 5) return;
+    const distance = Math.hypot(x - p.x, z - p.z);
 
-    player.x = Math.max(-180, Math.min(180, data.x));
-    player.z = Math.max(-180, Math.min(180, data.z));
-    player.rotation = data.rotation;
+    // Reject implausibly large movement updates.
+    if (distance > 2) return;
 
-    socket.broadcast.emit("playerMoved", publicPlayer(player));
+    p.x = Math.max(-180, Math.min(180, x));
+    p.z = Math.max(-180, Math.min(180, z));
+    p.rotation = rotation;
+
+    socket.broadcast.emit("playerMoved", safePlayer(p));
   });
 
   socket.on("buyCharacter", id => {
-    const item = items.find(i => i.id === id);
-    if (!item || player.coins < item.price) return;
-    if (player.owned.includes(id)) return;
+    const item = characters.find(c => c.id === id);
 
-    player.coins -= item.price;
-    player.owned.push(id);
-    socket.emit("notice", "You bought " + item.name + "!");
+    if (!item) return;
+    if (p.coins < item.price) {
+      notice(p.id, "Not enough coins!");
+      return;
+    }
+
+    p.coins -= item.price;
+    p.owned.push(item.id);
+
+    notice(p.id, "You bought " + item.name + "!");
     broadcast();
   });
 
   socket.on("upgradeBase", () => {
-    const price = player.baseLevel * 300;
-    if (player.coins < price || player.baseLevel >= 10) return;
+    const price = p.baseLevel * 300;
 
-    player.coins -= price;
-    player.baseLevel++;
-    socket.emit("notice", "Base upgraded to level " + player.baseLevel);
+    if (p.baseLevel >= 10) {
+      notice(p.id, "Maximum base level reached!");
+      return;
+    }
+
+    if (p.coins < price) {
+      notice(p.id, "Not enough coins for upgrade!");
+      return;
+    }
+
+    p.coins -= price;
+    p.baseLevel++;
+
+    notice(p.id, "Base upgraded to level " + p.baseLevel);
     broadcast();
   });
 
-  socket.on("emote", name => {
-    const allowed = ["dance", "wave", "cheer"];
-    if (!allowed.includes(name)) return;
-    player.emote = name;
-    io.emit("playerEmote", { id: player.id, name });
-  });
+  socket.on("tradeOffer", data => {
+    if (!data || typeof data.targetId !== "string" ||
+        typeof data.characterId !== "string") return;
 
-  socket.on("tradeRequest", targetId => {
-    const target = players[targetId];
-    if (!target || target.id === player.id) return;
+    const target = players[data.targetId];
+
+    if (!target || target.id === p.id) return;
+    if (!p.owned.includes(data.characterId)) return;
 
     io.to(target.id).emit("tradeIncoming", {
-      from: player.id,
-      name: player.name
+      from: p.id,
+      name: p.name,
+      characterId: data.characterId
     });
+
+    notice(p.id, "Trade request sent!");
   });
 
-  socket.on("tradeAccept", fromId => {
-    const other = players[fromId];
-    if (!other || !player.owned.length || !other.owned.length) return;
+  socket.on("tradeAccept", data => {
+    if (!data || typeof data.from !== "string" ||
+        typeof data.characterId !== "string") return;
 
-    const a = player.owned[0];
-    const b = other.owned[0];
+    const other = players[data.from];
 
-    player.owned[0] = b;
-    other.owned[0] = a;
+    if (!other || !other.owned.length) return;
+    if (!other.owned.includes(data.characterId)) return;
+    if (!p.owned.length) {
+      notice(p.id, "You need a character to trade!");
+      return;
+    }
 
-    socket.emit("notice", "Trade completed!");
-    io.to(fromId).emit("notice", "Trade completed!");
+    const theirItem = data.characterId;
+    const myItem = p.owned[0];
+
+    other.owned.splice(other.owned.indexOf(theirItem), 1);
+    p.owned.splice(p.owned.indexOf(myItem), 1);
+
+    p.owned.push(theirItem);
+    other.owned.push(myItem);
+
+    notice(p.id, "Trade completed!");
+    notice(other.id, "Trade completed!");
     broadcast();
   });
 
   socket.on("disconnect", () => {
-    delete players[socket.id];
+    delete players[p.id];
     broadcast();
   });
 });
 
 setInterval(() => {
   for (const p of Object.values(players)) {
-    const income = p.owned.reduce((sum, id) => {
-      const item = items.find(i => i.id === id);
-      return sum + (item ? item.income : 0);
-    }, 0);
+    let income = 0;
+
+    for (const id of p.owned) {
+      const item = characters.find(c => c.id === id);
+      if (item) income += item.income;
+    }
 
     p.coins += income * p.baseLevel;
   }
+
   broadcast();
 }, 5000);
 
 setInterval(() => {
-  tsunami = true;
+  tsunamiActive = true;
   io.emit("tsunami", true);
 
   setTimeout(() => {
-    tsunami = false;
+    tsunamiActive = false;
     io.emit("tsunami", false);
     broadcast();
-  }, 15000);
+  }, 18000);
 }, 90000);
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok", players: Object.keys(players).length });
+  res.json({
+    status: "ok",
+    players: Object.keys(players).length
+  });
 });
 
 app.get("*", (req, res) => {
@@ -191,5 +229,5 @@ app.get("*", (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("STEAL A SHERU BHAI running on " + PORT);
+  console.log("STEAL A SHERU BHAI 7.0 running on port " + PORT);
 });
