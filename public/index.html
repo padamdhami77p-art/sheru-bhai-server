@@ -1,396 +1,681 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>STEAL A SHERU BHAI 4.0</title>
+<title>STEAL A SHERU BHAI 6.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111;font-family:Arial;color:white;touch-action:none}
+body{margin:0;overflow:hidden;background:#78b9dc;font-family:Arial;color:white}
 #game{position:fixed;inset:0}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
-.panel{background:#111c;padding:10px 14px;border-radius:12px}
-#camera{position:fixed;top:65px;right:12px;z-index:8}
-button{border:0;border-radius:10px;padding:12px;background:#e5a52c;font-weight:bold;color:#111}
-#controls{position:fixed;bottom:25px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end;z-index:8}
-#joy{width:125px;height:125px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff80;position:relative;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;background:#fff9;border-radius:50%;left:36px;top:36px}
-.actions{display:flex;gap:12px;align-items:end}
-.action{width:65px;height:65px;border-radius:50%;background:#ffffffd9;font-size:23px}
-#jump{background:#e9b344}
-#sprint{background:#79d4ff}
-#help{position:fixed;bottom:165px;right:15px;background:#111b;padding:9px;border-radius:8px;font-size:12px}
-#message{position:fixed;top:110px;left:50%;transform:translateX(-50%);background:#111c;padding:9px;border-radius:8px;z-index:9}
+.panel{background:#101827df;border:1px solid #ffffff30;border-radius:13px;padding:10px}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+#top>*{pointer-events:auto}
+button{border:0;border-radius:9px;padding:10px 13px;background:#168bce;color:white;font-weight:bold;margin:3px;cursor:pointer}
+button:active{transform:scale(.96)}
+#left{position:fixed;top:72px;left:10px;width:160px}
+#right{position:fixed;top:72px;right:10px;width:160px;text-align:center}
+#bottom{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:95%}
+#joystick{position:fixed;bottom:25px;left:20px;width:115px;height:115px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff80;touch-action:none}
+#stick{position:absolute;left:34px;top:34px;width:43px;height:43px;border-radius:50%;background:#fff9}
+#look{position:fixed;right:0;bottom:0;width:55%;height:55%;touch-action:none}
+#menu{position:fixed;inset:0;background:#07111deF;display:flex;align-items:center;justify-content:center;z-index:10}
+#menu .panel{width:min(90%,400px);text-align:center;padding:22px}
+#shop,#settings{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,380px);max-height:75vh;overflow:auto;z-index:8}
+#shop button{width:100%;text-align:left}
+#notice{position:fixed;top:65px;left:50%;transform:translateX(-50%);background:#111d;padding:10px 15px;border-radius:10px;display:none;z-index:20}
+#event{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);font-size:25px;font-weight:bold;text-shadow:0 2px 5px black;display:none;z-index:4}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.small{font-size:12px;color:#c8d5e4}
+@media(min-width:800px){#joystick{display:none}#look{width:45%;height:75%}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 
-<div id="hud">
- <div class="panel">🪙 <span id="coins">1000</span></div>
- <div class="panel">👥 <span id="players">1</span>/10</div>
- <div class="panel">🐯 SHERU 4.0</div>
+<div id="menu">
+ <div class="panel">
+  <h1>🐾 STEAL A SHERU BHAI</h1>
+  <h3>ONLINE 3D WORLD — 6.0</h3>
+  <p>Explore • Collect • Build • Survive</p>
+  <input id="playerName" maxlength="16" placeholder="Enter player name"
+   style="padding:12px;width:90%;border-radius:8px;border:0">
+  <br><br>
+  <button id="play">PLAY GAME</button>
+  <p class="small">Up to 10 players per server</p>
+ </div>
 </div>
 
-<button id="camera">📷 THIRD PERSON</button>
-<div id="message">Loading 3D world...</div>
-<div id="help">Drag screen = Camera<br>WASD = Move | Space = Jump</div>
-
-<div id="controls">
- <div id="joy"><div id="stick"></div></div>
- <div class="actions">
-  <button class="action" id="sprint">🏃</button>
-  <button class="action" id="jump">⬆️</button>
+<div id="top">
+ <div class="panel">
+  <b>🐾 SHERU WORLD</b><br>
+  <span id="coins">🪙 500</span>
  </div>
+ <div class="panel">
+  <span id="playerLabel">Player</span><br>
+  <span id="online">Online: 1/10</span>
+ </div>
+</div>
+
+<div id="left" class="panel">
+ <b>MISSIONS</b>
+ <div class="small">Explore the world</div>
+ <div class="small">Collect Sheru characters</div>
+ <div class="small">Upgrade your base</div>
+ <div class="small">Survive the tsunami</div>
+</div>
+
+<div id="right" class="panel">
+ <button id="camera">3rd Person</button>
+ <button id="zoomIn">Zoom +</button>
+ <button id="zoomOut">Zoom -</button>
+ <button id="shopOpen">🛒 Shop</button>
+ <button id="baseUpgrade">🏠 Upgrade Base</button>
+ <button id="trade">🔁 Trade Nearby</button>
+ <button id="settingsOpen">⚙ Settings</button>
+</div>
+
+<div id="bottom">
+ <button id="jump">⬆ JUMP</button>
+ <button id="sprint">🏃 SPRINT</button>
+ <button id="crouch">CROUCH</button>
+ <button id="dance">💃 DANCE</button>
+ <button id="wave">👋 WAVE</button>
+</div>
+
+<div id="joystick"><div id="stick"></div></div>
+<div id="look"></div>
+<div id="crosshair">+</div>
+<div id="notice"></div>
+<div id="event">🌊 TSUNAMI! GET TO HIGH GROUND!</div>
+
+<div id="shop" class="panel">
+ <h2>🛒 SHERU CHARACTER SHOP</h2>
+ <div id="shopItems"></div>
+ <button onclick="closeShop()">CLOSE</button>
+</div>
+
+<div id="settings" class="panel">
+ <h2>⚙ GAME SETTINGS</h2>
+ <label>Movement style</label><br>
+ <button id="styleRoblox">Roblox Style</button>
+ <button id="styleReal">Realistic</button>
+ <hr>
+ <label>Camera sensitivity</label>
+ <input id="sensitivity" type="range" min=".3" max="2.5" step=".1" value="1"><br>
+ <label>Graphics quality</label>
+ <select id="quality">
+  <option value="high">High</option>
+  <option value="medium" selected>Medium</option>
+  <option value="low">Low</option>
+ </select><br><br>
+ <label>Avatar color</label>
+ <input id="avatarColor" type="color" value="#268be8"><br><br>
+ <button id="applyColor">Apply Avatar Color</button>
+ <button onclick="closeSettings()">CLOSE</button>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
-const socket=io();
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,35,120);
+const socket = window.io();
+const root = document.getElementById("game");
 
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-document.getElementById("game").appendChild(renderer.domElement);
+let scene, camera, renderer, me;
+let myId = null;
+let started = false;
+let cameraMode = 3;
+let cameraDistance = 8;
+let cameraYaw = 0;
+let cameraPitch = .25;
+let sensitivity = 1;
+let moveStyle = "roblox";
+let sprinting = false;
+let crouching = false;
+let jumping = false;
+let velocityY = 0;
+let coins = 500;
+let baseLevel = 1;
+let owned = [];
+let players = {};
+let remoteObjects = {};
+let keys = {};
+let joy = {x:0,y:0};
+let lastSend = 0;
+let tsunamiMesh = null;
+let tsunamiActive = false;
+let avatarColor = 0x268be8;
+let lastFrame = performance.now();
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x526b42,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(30,50,20);
-sun.castShadow=true;
-scene.add(sun);
+const mat = (color,roughness=.9) =>
+ new THREE.MeshStandardMaterial({color,roughness});
 
-// Ground
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(300,300),
- new THREE.MeshStandardMaterial({color:0x398c36})
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-// Road
-const road=new THREE.Mesh(
- new THREE.PlaneGeometry(12,300),
- new THREE.MeshStandardMaterial({color:0x555555})
-);
-road.rotation.x=-Math.PI/2;
-road.position.y=.03;
-scene.add(road);
-
-// Trees
-function tree(x,z){
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.25,.35,2,8),
-  new THREE.MeshStandardMaterial({color:0x704321})
+function box(x,y,z,sx,sy,sz,color) {
+ const mesh = new THREE.Mesh(
+  new THREE.BoxGeometry(sx,sy,sz),mat(color)
  );
- trunk.position.set(x,1,z);
- trunk.castShadow=true;
- scene.add(trunk);
-
- const leaves=new THREE.Mesh(
-  new THREE.ConeGeometry(1.5,3.5,8),
-  new THREE.MeshStandardMaterial({color:0x12652b})
- );
- leaves.position.set(x,3.2,z);
- leaves.castShadow=true;
- scene.add(leaves);
+ mesh.position.set(x,y,z);
+ mesh.castShadow = true;
+ mesh.receiveShadow = true;
+ scene.add(mesh);
+ return mesh;
 }
 
-for(let i=0;i<90;i++){
- let x=(Math.random()-.5)*110;
- let z=(Math.random()-.5)*110;
- if(Math.abs(x)>9)tree(x,z);
+function makeWorld() {
+ scene = new THREE.Scene();
+ scene.background = new THREE.Color(0x8bc9e8);
+ scene.fog = new THREE.Fog(0x8bc9e8,100,350);
+
+ camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
+
+ renderer = new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.shadowMap.enabled = true;
+ root.appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x557755,2));
+ const sun = new THREE.DirectionalLight(0xffffff,2.2);
+ sun.position.set(70,100,40);
+ sun.castShadow = true;
+ scene.add(sun);
+
+ const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(400,400),
+  mat(0x4eaa58)
+ );
+ ground.rotation.x = -Math.PI/2;
+ ground.receiveShadow = true;
+ scene.add(ground);
+
+ // Roads
+ box(0,.04,0,16,.08,400,0x444b52);
+ box(0,.05,0,400,.08,16,0x444b52);
+ for(let i=-180;i<=180;i+=18){
+  box(0,.1,i,.25,.03,5,0xffffff);
+  box(i,.1,0,5,.03,.25,0xffffff);
+ }
+
+ // City buildings
+ for(let i=0;i<65;i++){
+  const x=(Math.random()-.5)*280;
+  const z=(Math.random()-.5)*280;
+  if(Math.abs(x)<24 || Math.abs(z)<24) continue;
+  const h=8+Math.random()*28;
+  const b=box(x,h/2,z,7+Math.random()*9,h,7+Math.random()*9,
+   [0x8b9aaa,0x9b9baf,0xc1a68a,0x6f899d][i%4]);
+  b.userData.building=true;
+ }
+
+ // Forest
+ for(let i=0;i<100;i++){
+  const x=(Math.random()-.5)*300;
+  const z=(Math.random()-.5)*300;
+  if(Math.abs(x)<35 && Math.abs(z)<35) continue;
+  const trunk=new THREE.Mesh(
+   new THREE.CylinderGeometry(.35,.5,3,7),mat(0x79502b)
+  );
+  trunk.position.set(x,1.5,z);
+  scene.add(trunk);
+  const leaves=new THREE.Mesh(
+   new THREE.ConeGeometry(2.2,6,7),mat(0x176b35)
+  );
+  leaves.position.set(x,5,z);
+  scene.add(leaves);
+ }
+
+ // Mountains
+ for(let i=0;i<14;i++){
+  const mountain=new THREE.Mesh(
+   new THREE.ConeGeometry(18+Math.random()*16,35+Math.random()*30,5),
+   mat(0x718b72)
+  );
+  const a=i/14*Math.PI*2;
+  mountain.position.set(Math.cos(a)*160,20,Math.sin(a)*160);
+  scene.add(mountain);
+ }
+
+ // Player base
+ box(-28,.4,-28,20,.8,20,0x9c713e);
+ box(-28,3,-28,14,5,14,0xd3a66b);
+ box(-28,5.7,-28,15,.7,15,0x65452b);
+ box(-28,1,-17,4,2,1,0x4b3021);
+
+ // Shop
+ box(28,.5,-28,18,1,14,0x2484b7);
+ box(28,3,-28,15,5,11,0x49a9d5);
+ box(28,5.7,-28,17,.6,13,0x165c88);
+
+ const sign=box(28,7,-28,10,1,.5,0xffd342);
+
+ // Floating platforms / obstacles
+ for(let i=0;i<12;i++){
+  const x=40+i*6;
+  const z=20+Math.sin(i)*12;
+  box(x,2,z,5,1,5,0x9d773c);
+ }
+
+ // Decorative character display
+ makeCollectible(28,7,-28,0xffcc44);
 }
 
-// Base
-function makeBase(x,z,color){
- const base=new THREE.Group();
- const building=new THREE.Mesh(
-  new THREE.BoxGeometry(7,3,7),
-  new THREE.MeshStandardMaterial({color})
+function makeAvatar(color=avatarColor) {
+ const group = new THREE.Group();
+ const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(.65,.9,5,8),mat(color)
  );
- building.position.y=1.5;
- building.castShadow=true;
- base.add(building);
-
- const roof=new THREE.Mesh(
-  new THREE.ConeGeometry(5,3,4),
-  new THREE.MeshStandardMaterial({color:0x333333})
- );
- roof.position.y=4.5;
- roof.rotation.y=Math.PI/4;
- base.add(roof);
- base.position.set(x,0,z);
- scene.add(base);
-}
-makeBase(-15,-10,0x87552d);
-makeBase(18,-15,0x315aab);
-makeBase(0,30,0x8c3c36);
-
-// Character
-function createCharacter(color=0xffaa55){
- const group=new THREE.Group();
-
- const body=new THREE.Mesh(
-  new THREE.CapsuleGeometry(.42,.8,4,8),
-  new THREE.MeshStandardMaterial({color})
- );
- body.position.y=1.05;
+ body.position.y=1.2;
  body.castShadow=true;
  group.add(body);
 
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(.38,16,16),
-  new THREE.MeshStandardMaterial({color:0xffd0a0})
+ const head = new THREE.Mesh(
+  new THREE.SphereGeometry(.48,16,12),mat(0xffc99e)
  );
- head.position.y=2;
+ head.position.y=2.25;
+ head.castShadow=true;
  group.add(head);
 
- const eyeMat=new THREE.MeshBasicMaterial({color:0x111111});
- for(let x of [-.13,.13]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);
-  eye.position.set(x,2.05,.32);
+ const eyeMat=mat(0x171717);
+ for(const x of [-.17,.17]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),eyeMat);
+  eye.position.set(x,2.3,.42);
   group.add(eye);
+ }
+
+ const legMat=mat(0x24344a);
+ for(const x of [-.27,.27]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.25,.7,.3),legMat);
+  leg.position.set(x,.35,0);
+  group.add(leg);
  }
  return group;
 }
 
-const player=createCharacter();
-scene.add(player);
-player.position.set(0,0,0);
-
-// Other players
-const remote={};
-
-function remoteCharacter(id){
- if(remote[id])return remote[id];
- const model=createCharacter(0x55aaff);
- scene.add(model);
- remote[id]=model;
- return model;
+function makeCollectible(x,y,z,color) {
+ const c=new THREE.Mesh(
+  new THREE.SphereGeometry(.8,16,12),mat(color)
+ );
+ c.position.set(x,y,z);
+ scene.add(c);
+ return c;
 }
 
-// Camera modes
-let firstPerson=false;
-let yaw=0;
-let pitch=.25;
-let cameraDistance=7;
+function startGame() {
+ if(started) return;
+ started=true;
+ document.getElementById("menu").style.display="none";
 
-const cameraButton=document.getElementById("camera");
-cameraButton.onclick=()=>{
- firstPerson=!firstPerson;
- cameraButton.textContent=firstPerson?
- "👁 FIRST PERSON":"📷 THIRD PERSON";
- player.visible=!firstPerson;
-};
+ makeWorld();
+ me=makeAvatar();
+ scene.add(me);
 
-function updateCamera(){
- const target=player.position.clone();
- target.y+=firstPerson?1.65:1.6;
+ socket.emit("setName",
+  document.getElementById("playerName").value || "SheruPlayer");
 
- if(firstPerson){
-  camera.position.copy(target);
-  camera.rotation.order="YXZ";
-  camera.rotation.y=yaw;
-  camera.rotation.x=pitch;
- }else{
-  const horizontal=Math.cos(pitch)*cameraDistance;
-  camera.position.set(
-   target.x+Math.sin(yaw)*horizontal,
-   target.y+Math.sin(pitch)*cameraDistance,
-   target.z+Math.cos(yaw)*horizontal
-  );
-  camera.lookAt(target);
- }
+ animate();
 }
 
-// Camera swipe
-let dragging=false;
-let lastX=0,lastY=0;
-renderer.domElement.addEventListener("pointerdown",e=>{
- dragging=true;lastX=e.clientX;lastY=e.clientY;
-});
-window.addEventListener("pointerup",()=>dragging=false);
-window.addEventListener("pointermove",e=>{
- if(!dragging)return;
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
- yaw-=dx*.006;
- pitch=Math.max(-.3,Math.min(1.15,pitch+dy*.004));
- lastX=e.clientX;lastY=e.clientY;
-});
+document.getElementById("play").onclick=startGame;
 
-// Keyboard
-const keys={};
-window.addEventListener("keydown",e=>{
- keys[e.code]=true;
- if(e.code==="Space")jump();
-});
-window.addEventListener("keyup",e=>keys[e.code]=false);
-
-// Mobile joystick
-const joy=document.getElementById("joy");
-const stick=document.getElementById("stick");
-let joyX=0,joyY=0,joyPointer=null;
-
-joy.addEventListener("pointerdown",e=>{
- joyPointer=e.pointerId;
- joy.setPointerCapture(e.pointerId);
- updateJoy(e);
-});
-joy.addEventListener("pointermove",e=>{
- if(e.pointerId===joyPointer)updateJoy(e);
-});
-function resetJoy(){
- joyX=0;joyY=0;joyPointer=null;
- stick.style.transform="translate(0px,0px)";
-}
-joy.addEventListener("pointerup",resetJoy);
-joy.addEventListener("pointercancel",resetJoy);
-
-function updateJoy(e){
- const r=joy.getBoundingClientRect();
- let dx=e.clientX-(r.left+r.width/2);
- let dy=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(dx,dy);
- if(len>40){dx*=40/len;dy*=40/len;}
- joyX=dx/40;
- joyY=dy/40;
- stick.style.transform=`translate(${dx}px,${dy}px)`;
+function notice(text) {
+ const el=document.getElementById("notice");
+ el.textContent=text;
+ el.style.display="block";
+ setTimeout(()=>el.style.display="none",2500);
 }
 
-// Jump and sprint
-let velocityY=0;
-let grounded=true;
-function jump(){
- if(grounded){
-  velocityY=8;
-  grounded=false;
- }
-}
-document.getElementById("jump").onclick=jump;
-let sprint=false;
-const sprintButton=document.getElementById("sprint");
-sprintButton.onpointerdown=()=>sprint=true;
-sprintButton.onpointerup=()=>sprint=false;
-sprintButton.onpointercancel=()=>sprint=false;
-
-// Movement
-const clock=new THREE.Clock();
-let sendTimer=0;
-let coins=1000;
-
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);
-
- let forward=0,side=0;
- if(keys.KeyW||keys.ArrowUp)forward++;
- if(keys.KeyS||keys.ArrowDown)forward--;
- if(keys.KeyD||keys.ArrowRight)side++;
- if(keys.KeyA||keys.ArrowLeft)side--;
-
- forward+=-joyY;
- side+=joyX;
-
- const length=Math.hypot(forward,side);
- if(length>1){forward/=length;side/=length;}
-
- const speed=sprint||keys.ShiftLeft?10:5;
- const fx=-Math.sin(yaw);
- const fz=-Math.cos(yaw);
- const rx=Math.cos(yaw);
- const rz=-Math.sin(yaw);
-
- player.position.x+=(fx*forward+rx*side)*speed*dt;
- player.position.z+=(fz*forward+rz*side)*speed*dt;
-
- if(length>.05){
-  player.rotation.y=Math.atan2(
-   fx*forward+rx*side,
-   fz*forward+rz*side
-  );
- }
-
- velocityY-=20*dt;
- player.position.y+=velocityY*dt;
- if(player.position.y<=0){
-  player.position.y=0;
-  velocityY=0;
-  grounded=true;
- }
-
- updateCamera();
-
- // Send position to multiplayer server
- sendTimer+=dt;
- if(sendTimer>.1){
-  sendTimer=0;
-  socket.emit("move",{
-   x:400+player.position.x*10,
-   z:400+player.position.z*10
-  });
- }
-
- renderer.render(scene,camera);
-}
-animate();
-
-// Multiplayer connection
-socket.on("connect",()=>{
- socket.emit("joinGame","Sheru Player");
- document.getElementById("message").textContent="Connected! Explore Sheru World!";
- setTimeout(()=>document.getElementById("message").style.display="none",3000);
+socket.on("welcome",data=>{
+ myId=data.id;
+ document.getElementById("playerLabel").textContent=data.name;
 });
+
+socket.on("serverFull",()=>{
+ notice("This server is full. Try again later.");
+});
+
+socket.on("notice",notice);
 
 socket.on("gameState",data=>{
- document.getElementById("players").textContent=data.players.length;
+ players={};
+ data.players.forEach(p=>players[p.id]=p);
 
- const seen=new Set();
+ const mine=players[myId];
+ if(mine){
+  coins=mine.coins;
+  owned=mine.owned;
+  baseLevel=mine.baseLevel;
+  document.getElementById("coins").textContent="🪙 "+coins;
+ }
 
- data.players.forEach(p=>{
-  if(p.id===socket.id)return;
-  seen.add(p.id);
-  const model=remoteCharacter(p.id);
-  model.position.set((p.x-400)/10,0,(p.z-400)/10);
+ document.getElementById("online").textContent=
+  "Online: "+data.players.length+"/10";
+
+ for(const id in remoteObjects){
+  if(!players[id]){
+   scene.remove(remoteObjects[id]);
+   delete remoteObjects[id];
+  }
+ }
+
+ for(const p of data.players){
+  if(p.id===myId) continue;
+  if(!remoteObjects[p.id]){
+   remoteObjects[p.id]=makeAvatar(0xe6a53c);
+   scene.add(remoteObjects[p.id]);
+  }
+  remoteObjects[p.id].position.set(p.x,0,p.z);
+  remoteObjects[p.id].rotation.y=p.rotation;
+ }
+});
+
+socket.on("playerMoved",p=>{
+ if(p.id===myId) return;
+ if(!remoteObjects[p.id]){
+  remoteObjects[p.id]=makeAvatar(0xe6a53c);
+  scene.add(remoteObjects[p.id]);
+ }
+ remoteObjects[p.id].position.set(p.x,0,p.z);
+ remoteObjects[p.id].rotation.y=p.rotation;
+});
+
+socket.on("playerEmote",data=>{
+ const p=remoteObjects[data.id];
+ if(!p) return;
+ p.rotation.z=.4;
+ setTimeout(()=>p.rotation.z=0,700);
+});
+
+socket.on("tsunami",active=>{
+ tsunamiActive=active;
+ document.getElementById("event").style.display=active?"block":"none";
+ if(active){
+  if(!tsunamiMesh){
+   tsunamiMesh=new THREE.Mesh(
+    new THREE.BoxGeometry(100,20,8),
+    new THREE.MeshStandardMaterial({
+     color:0x168fe5,transparent:true,opacity:.8
+    })
+   );
+   scene.add(tsunamiMesh);
+  }
+  tsunamiMesh.position.set(0,10,130);
+ }
+});
+
+function openShop() {
+ document.getElementById("shop").style.display="block";
+}
+function closeShop() {
+ document.getElementById("shop").style.display="none";
+}
+window.closeShop=closeShop;
+
+function closeSettings() {
+ document.getElementById("settings").style.display="none";
+}
+window.closeSettings=closeSettings;
+
+document.getElementById("shopOpen").onclick=openShop;
+document.getElementById("settingsOpen").onclick=()=>{
+ document.getElementById("settings").style.display="block";
+};
+
+socket.on("welcome",data=>{
+ const list=document.getElementById("shopItems");
+ list.innerHTML="";
+ data.items.forEach(item=>{
+  const btn=document.createElement("button");
+  btn.textContent=`${item.name} — ${item.rarity} | 🪙 ${item.price} | +${item.income} coins`;
+  btn.onclick=()=>socket.emit("buyCharacter",item.id);
+  list.appendChild(btn);
  });
+});
 
- Object.keys(remote).forEach(id=>{
-  if(!seen.has(id)){
-   scene.remove(remote[id]);
-   delete remote[id];
+document.getElementById("baseUpgrade").onclick=()=>{
+ socket.emit("upgradeBase");
+};
+
+document.getElementById("trade").onclick=()=>{
+ let nearest=null,dist=Infinity;
+ for(const p of Object.values(players)){
+  if(p.id===myId) continue;
+  const d=Math.hypot(p.x-me.position.x,p.z-me.position.z);
+  if(d<dist){dist=d;nearest=p;}
+ }
+ if(nearest && dist<12){
+  socket.emit("tradeRequest",nearest.id);
+  notice("Trade request sent to "+nearest.name);
+ } else notice("Move closer to another player.");
+};
+
+socket.on("tradeIncoming",data=>{
+ if(confirm(data.name+" wants to trade. Accept?")){
+  socket.emit("tradeAccept",data.from);
+ } else notice("Trade declined.");
+});
+
+document.getElementById("camera").onclick=()=>{
+ cameraMode=cameraMode===3?1:3;
+ document.getElementById("camera").textContent=
+  cameraMode===3?"3rd Person":"1st Person";
+};
+
+document.getElementById("zoomIn").onclick=()=>{
+ cameraDistance=Math.max(2,cameraDistance-1);
+};
+document.getElementById("zoomOut").onclick=()=>{
+ cameraDistance=Math.min(18,cameraDistance+1);
+};
+
+document.getElementById("sensitivity").oninput=e=>{
+ sensitivity=Number(e.target.value);
+};
+
+document.getElementById("styleRoblox").onclick=()=>{
+ moveStyle="roblox";notice("Roblox movement selected");
+};
+document.getElementById("styleReal").onclick=()=>{
+ moveStyle="realistic";notice("Realistic movement selected");
+};
+
+document.getElementById("applyColor").onclick=()=>{
+ avatarColor=new THREE.Color(
+  document.getElementById("avatarColor").value
+ ).getHex();
+ if(me){
+  me.children[0].material.color.setHex(avatarColor);
+ }
+ notice("Avatar color updated");
+};
+
+document.getElementById("quality").onchange=e=>{
+ const q=e.target.value;
+ renderer.setPixelRatio(
+  q==="high"?Math.min(devicePixelRatio,2):
+  q==="medium"?Math.min(devicePixelRatio,1.4):1
+ );
+ notice(q+" graphics selected");
+};
+
+document.getElementById("dance").onclick=()=>{
+ socket.emit("emote","dance");
+ me.rotation.y+=Math.PI*2;
+};
+document.getElementById("wave").onclick=()=>{
+ socket.emit("emote","wave");
+ notice("👋 Hello players!");
+};
+
+document.getElementById("sprint").onpointerdown=()=>sprinting=true;
+document.getElementById("sprint").onpointerup=()=>sprinting=false;
+document.getElementById("sprint").onpointercancel=()=>sprinting=false;
+document.getElementById("crouch").onclick=()=>{
+ crouching=!crouching;
+ notice(crouching?"Crouch ON":"Crouch OFF");
+};
+document.getElementById("jump").onclick=()=>{
+ if(me && me.position.y<=.02){
+  velocityY=9;
+  jumping=true;
+ }
+};
+
+window.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="Space" && me && me.position.y<=.02){
+  velocityY=9;
+ }
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight") sprinting=true;
+});
+window.addEventListener("keyup",e=>{
+ keys[e.code]=false;
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight") sprinting=false;
+});
+
+const joystick=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+let joyPointer=null;
+
+joystick.addEventListener("pointerdown",e=>{
+ joyPointer=e.pointerId;
+ joystick.setPointerCapture(joyPointer);
+ updateJoy(e);
+});
+joystick.addEventListener("pointermove",e=>{
+ if(e.pointerId===joyPointer) updateJoy(e);
+});
+function updateJoy(e){
+ const r=joystick.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2);
+ let y=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(x,y);
+ if(len>40){x=x/len*40;y=y/len*40;}
+ joy.x=x/40;
+ joy.y=y/40;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+}
+function resetJoy(){
+ joyPointer=null;joy.x=0;joy.y=0;
+ stick.style.transform="translate(0,0)";
+}
+joystick.addEventListener("pointerup",resetJoy);
+joystick.addEventListener("pointercancel",resetJoy);
+
+// Drag on the right side to rotate camera.
+const look=document.getElementById("look");
+let looking=false,lastX=0,lastY=0;
+look.addEventListener("pointerdown",e=>{
+ looking=true;lastX=e.clientX;lastY=e.clientY;
+ look.setPointerCapture(e.pointerId);
+});
+look.addEventListener("pointermove",e=>{
+ if(!looking)return;
+ const dx=e.clientX-lastX,dy=e.clientY-lastY;
+ lastX=e.clientX;lastY=e.clientY;
+ cameraYaw-=dx*.006*sensitivity;
+ cameraPitch=Math.max(-.65,Math.min(1.15,
+  cameraPitch+dy*.004*sensitivity
+ ));
+});
+look.addEventListener("pointerup",()=>looking=false);
+look.addEventListener("pointercancel",()=>looking=false);
+
+function animate(now=performance.now()){
+ requestAnimationFrame(animate);
+ if(!started)return;
+
+ const dt=Math.min((now-lastFrame)/1000,.04);
+ lastFrame=now;
+
+ let forward=0,side=0;
+ if(keys.KeyW||keys.ArrowUp) forward+=1;
+ if(keys.KeyS||keys.ArrowDown) forward-=1;
+ if(keys.KeyD||keys.ArrowRight) side+=1;
+ if(keys.KeyA||keys.ArrowLeft) side-=1;
+
+ forward-=joy.y;
+ side+=joy.x;
+
+ const len=Math.hypot(forward,side);
+ if(len>1){forward/=len;side/=len;}
+
+ const speed=sprinting?13:(crouching?2.5:7);
+ const dx=(side*Math.cos(cameraYaw)-forward*Math.sin(cameraYaw))*speed*dt;
+ const dz=(side*Math.sin(cameraYaw)+forward*Math.cos(cameraYaw))*speed*dt;
+
+ me.position.x+=dx;
+ me.position.z+=dz;
+
+ if(len>.05){
+  me.rotation.y=Math.atan2(dx,dz);
+ }
+
+ // Gravity and jumping
+ velocityY-=22*dt;
+ me.position.y+=velocityY*dt;
+ if(me.position.y<0){
+  me.position.y=0;velocityY=0;jumping=false;
+ }
+
+ // Keep inside the world
+ me.position.x=Math.max(-185,Math.min(185,me.position.x));
+ me.position.z=Math.max(-185,Math.min(185,me.position.z));
+
+ // Crouch visual
+ me.scale.y=crouching?.75:1;
+
+ // Third person and first person cameras
+ const target=new THREE.Vector3(
+  me.position.x,
+  me.position.y+(cameraMode===1?2.15:1.7),
+  me.position.z
+ );
+
+ if(cameraMode===1){
+  camera.position.copy(target);
+  camera.position.y+=.1;
+ }else{
+  const horizontal=Math.cos(cameraPitch)*cameraDistance;
+  camera.position.set(
+   target.x+Math.sin(cameraYaw)*horizontal,
+   target.y+Math.sin(cameraPitch)*cameraDistance,
+   target.z+Math.cos(cameraYaw)*horizontal
+  );
+ }
+ camera.lookAt(target);
+
+ // Tsunami visual movement
+ if(tsunamiActive && tsunamiMesh){
+  tsunamiMesh.position.z-=12*dt;
+  if(tsunamiMesh.position.z< -100){
+   tsunamiMesh.position.z=130;
+  }
+ }
+
+ if(now-lastSend>100){
+  socket.emit("move",{
+   x:me.position.x,
+   z:me.position.z,
+   rotation:me.rotation.y
+  });
+  lastSend=now;
+ }
+
+ // Animate collectibles
+ scene.children.forEach(obj=>{
+  if(obj.geometry && obj.geometry.type==="SphereGeometry" &&
+     obj.position.y>6){
+   obj.rotation.y+=dt;
+   obj.position.y=7+Math.sin(now*.002)*.3;
   }
  });
 
- const me=data.players.find(p=>p.id===socket.id);
- if(me){
-  coins=me.coins;
-  document.getElementById("coins").textContent=coins;
- }
-});
-
-socket.on("message",msg=>{
- const m=document.getElementById("message");
- m.textContent=msg;
- m.style.display="block";
- setTimeout(()=>m.style.display="none",2500);
-});
-
-socket.on("disconnect",()=>{
- const m=document.getElementById("message");
- m.textContent="Disconnected - reconnecting...";
- m.style.display="block";
-});
+ renderer.render(scene,camera);
+}
 
 window.addEventListener("resize",()=>{
+ if(!renderer||!camera)return;
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
