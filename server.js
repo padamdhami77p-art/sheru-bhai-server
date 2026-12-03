@@ -1,20 +1,35 @@
 
 const express = require("express");
 const http = require("http");
+const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
+const { Pool } = require("pg");
 const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-
 const io = new Server(server, {
   cors: { origin: "*" },
   maxHttpBufferSize: 1e5
 });
 
-app.use(express.static("public"));
-
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 10;
+const SECRET = process.env.AUTH_SECRET;
+const DATABASE_URL = process.env.DATABASE_URL;
+
+if (!SECRET || !DATABASE_URL) {
+  throw new Error("DATABASE_URL and AUTH_SECRET are required.");
+}
+
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
+
+app.use(express.json({ limit: "20kb" }));
+app.use(express.static("public"));
+
 const players = {};
 const pendingTrades = {};
 const chatHistory = [];
@@ -58,8 +73,145 @@ const characters = [
 let tsunamiActive = false;
 let nextPlayer = 1;
 
-function distance(a,b) {
-  return Math.hypot(a.x-b.x,a.z-b.z);
+function cleanText(value, max = 24) {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim().slice(0, max);
+}
+
+function signToken(username) {
+  const payload = Buffer.from(JSON.stringify({
+    username,
+    exp: Date.now() + 30 * 24 * 60 * 60 * 1000
+  })).toString("base64url");
+
+  const signature = crypto
+    .createHmac("sha256", SECRET)
+    .update(payload)
+    .digest("base64url");
+
+  return payload + "." + signature;
+}
+
+function verifyToken(token) {
+  try {
+    if (typeof token !== "string") return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+
+    const expected = crypto.createHmac("sha256", SECRET)
+      .update(parts[0]).digest();
+
+    const actual = Buffer.from(parts[1], "base64url");
+    if (actual.length !== expected.length) return null;
+    if (!crypto.timingSafeEqual(actual, expected)) return null;
+
+    const payload = JSON.parse(
+      Buffer.from(parts[0], "base64url").toString()
+    );
+
+    if (!payload.username || payload.exp < Date.now()) return null;
+    return payload.username;
+  } catch {
+    return null;
+  }
+}
+
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS game_users (
+      username TEXT PRIMARY KEY,
+      password_hash TEXT NOT NULL,
+      coins BIGINT NOT NULL DEFAULT 500,
+      owned JSONB NOT NULL DEFAULT '[]'::jsonb,
+      base_level INTEGER NOT NULL DEFAULT 1,
+      rebirths INTEGER NOT NULL DEFAULT 0,
+      shield_until BIGINT NOT NULL DEFAULT 0,
+      last_daily BIGINT NOT NULL DEFAULT 0,
+      base_health INTEGER NOT NULL DEFAULT 100,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+}
+
+app.post("/api/register", async (req, res) => {
+  try {
+    const username = cleanText(req.body.username, 16);
+    const password = typeof req.body.password === "string"
+      ? req.body.password : "";
+
+    if (!/^[a-zA-Z0-9_]{3,16}$/.test(username)) {
+      return res.status(400).json({
+        error: "Username must be 3-16 letters, numbers or underscores."
+      });
+    }
+
+    if (password.length < 8 || password.length > 72) {
+      return res.status(400).json({
+        error: "Password must be 8-72 characters."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await pool.query(
+      `INSERT INTO game_users(username,password_hash)
+       VALUES($1,$2)`,
+      [username.toLowerCase(), passwordHash]
+    );
+
+    res.json({
+      token: signToken(username.toLowerCase()),
+      username: username.toLowerCase()
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "Username already exists." });
+    }
+    console.error(error);
+    res.status(500).json({ error: "Registration failed." });
+  }
+});
+
+app.post("/api/login", async (req, res) => {
+  try {
+    const username = cleanText(req.body.username, 16).toLowerCase();
+    const password = typeof req.body.password === "string"
+      ? req.body.password : "";
+
+    const result = await pool.query(
+      "SELECT username,password_hash FROM game_users WHERE username=$1",
+      [username]
+    );
+
+    if (!result.rows.length ||
+        !await bcrypt.compare(password, result.rows[0].password_hash)) {
+      return res.status(401).json({
+        error: "Incorrect username or password."
+      });
+    }
+
+    res.json({
+      token: signToken(username),
+      username
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Login failed." });
+  }
+});
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    players: Object.keys(players).length,
+    characters: characters.length,
+    database: "configured"
+  });
+});
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
 function safePlayer(p) {
@@ -73,12 +225,13 @@ function safePlayer(p) {
     owned:[...p.owned],
     baseLevel:p.baseLevel,
     shieldUntil:p.shieldUntil,
-    rebirths:p.rebirths
+    rebirths:p.rebirths,
+    baseHealth:p.baseHealth
   };
 }
 
-function notice(id,message) {
-  io.to(id).emit("notice",message);
+function notice(id, message) {
+  io.to(id).emit("notice", message);
 }
 
 function broadcast() {
@@ -89,14 +242,6 @@ function broadcast() {
   });
 }
 
-function cleanText(value,maxLength) {
-  if(typeof value !== "string") return "";
-  return value
-    .replace(/[\u0000-\u001F\u007F]/g,"")
-    .trim()
-    .slice(0,maxLength);
-}
-
 function sendSystemChat(message) {
   const entry = {
     type:"system",
@@ -104,355 +249,341 @@ function sendSystemChat(message) {
     message,
     time:Date.now()
   };
-
   chatHistory.push(entry);
-  if(chatHistory.length>40) chatHistory.shift();
-
-  io.emit("chatMessage",entry);
+  if (chatHistory.length > 40) chatHistory.shift();
+  io.emit("chatMessage", entry);
 }
 
-io.on("connection",socket => {
-  if(Object.keys(players).length>=MAX_PLAYERS) {
-    socket.emit("serverFull");
-    socket.disconnect(true);
-    return;
-  }
+async function savePlayer(p) {
+  if (!p || !p.username) return;
+  await pool.query(`
+    UPDATE game_users SET
+      coins=$2, owned=$3::jsonb, base_level=$4,
+      rebirths=$5, shield_until=$6, last_daily=$7,
+      base_health=$8, updated_at=NOW()
+    WHERE username=$1
+  `, [
+    p.username, p.coins, JSON.stringify(p.owned),
+    p.baseLevel, p.rebirths, p.shieldUntil,
+    p.lastDaily, p.baseHealth
+  ]);
+}
 
-  const p = {
-    id:socket.id,
-    name:"SheruPlayer"+nextPlayer++,
-    x:Math.random()*10-5,
-    z:Math.random()*10-5,
-    rotation:0,
-    coins:500,
-    owned:[],
-    baseLevel:1,
-    shieldUntil:0,
-    rebirths:0,
-    lastSteal:0,
-    lastDaily:0,
-    lastChat:0
-  };
+function socketAuth(socket, next) {
+  const username = verifyToken(socket.handshake.auth?.token);
+  if (!username) return next(new Error("Please log in again."));
+  socket.username = username;
+  next();
+}
 
-  players[p.id]=p;
+io.use(socketAuth);
 
-  socket.emit("welcome",{
-    id:p.id,
-    name:p.name,
-    characters
-  });
-
-  socket.emit("chatHistory",chatHistory);
-  sendSystemChat(p.name+" joined the game!");
-
-  broadcast();
-
-  socket.on("setName",name => {
-    const newName=cleanText(name,16);
-    p.name=newName||p.name;
-    broadcast();
-  });
-
-  // LIVE CHAT
-  socket.on("chatMessage",raw => {
-    const message=cleanText(raw,180);
-
-    if(!message) return;
-
-    const now=Date.now();
-
-    if(now-p.lastChat<900) {
-      notice(p.id,"Please wait before sending another message.");
+io.on("connection", async socket => {
+  try {
+    if (Object.keys(players).length >= MAX_PLAYERS) {
+      socket.emit("serverFull");
+      socket.disconnect(true);
       return;
     }
 
-    p.lastChat=now;
+    const result = await pool.query(
+      "SELECT * FROM game_users WHERE username=$1",
+      [socket.username]
+    );
 
-    const entry={
-      type:"player",
+    if (!result.rows.length) {
+      socket.disconnect(true);
+      return;
+    }
+
+    const saved = result.rows[0];
+
+    if (Object.values(players).some(p => p.username === socket.username)) {
+      socket.emit("notice", "This account is already playing.");
+      socket.disconnect(true);
+      return;
+    }
+
+    const p = {
+      id:socket.id,
+      username:saved.username,
+      name:saved.username,
+      x:Math.random() * 10 - 5,
+      z:Math.random() * 10 - 5,
+      rotation:0,
+      coins:Number(saved.coins),
+      owned:saved.owned || [],
+      baseLevel:saved.base_level,
+      shieldUntil:Number(saved.shield_until),
+      rebirths:saved.rebirths,
+      baseHealth:saved.base_health,
+      lastSteal:0,
+      lastDaily:Number(saved.last_daily),
+      lastChat:0
+    };
+
+    players[p.id] = p;
+
+    socket.emit("welcome", {
       id:p.id,
       name:p.name,
-      message,
-      time:now
-    };
-
-    chatHistory.push(entry);
-    if(chatHistory.length>40) chatHistory.shift();
-
-    io.emit("chatMessage",entry);
-  });
-
-  // MOVEMENT
-  socket.on("move",data => {
-    if(!data) return;
-
-    const x=Number(data.x);
-    const z=Number(data.z);
-    const rotation=Number(data.rotation);
-
-    if(![x,z,rotation].every(Number.isFinite)) return;
-
-    if(Math.hypot(x-p.x,z-p.z)>2) return;
-
-    p.x=Math.max(-180,Math.min(180,x));
-    p.z=Math.max(-180,Math.min(180,z));
-    p.rotation=rotation;
-
-    socket.broadcast.emit("playerMoved",safePlayer(p));
-  });
-
-  // BUY CHARACTER
-  socket.on("buyCharacter",id => {
-    const item=characters.find(c=>c.id===id);
-    if(!item) return;
-
-    if(p.coins<item.price) {
-      notice(p.id,"Not enough coins!");
-      return;
-    }
-
-    p.coins-=item.price;
-    p.owned.push(item.id);
-
-    notice(p.id,"You bought "+item.name+"!");
-    broadcast();
-  });
-
-  // UPGRADE BASE
-  socket.on("upgradeBase",() => {
-    const price=p.baseLevel*300;
-
-    if(p.baseLevel>=10) {
-      notice(p.id,"Maximum base level reached!");
-      return;
-    }
-
-    if(p.coins<price) {
-      notice(p.id,"Not enough coins!");
-      return;
-    }
-
-    p.coins-=price;
-    p.baseLevel++;
-
-    notice(p.id,"Base upgraded!");
-    broadcast();
-  });
-
-  // PROTECT BASE
-  socket.on("protectBase",() => {
-    const price=200*p.baseLevel;
-
-    if(p.coins<price) {
-      notice(p.id,"Not enough coins!");
-      return;
-    }
-
-    p.coins-=price;
-    p.shieldUntil=Date.now()+60000;
-
-    notice(p.id,"Base protected for 60 seconds!");
-    broadcast();
-  });
-
-  // STEAL CHARACTER
-  socket.on("stealCharacter",data => {
-    if(!data || typeof data.targetId!=="string" ||
-       typeof data.characterId!=="string") return;
-
-    const target=players[data.targetId];
-    if(!target || target.id===p.id) return;
-
-    if(distance(p,target)>8) {
-      notice(p.id,"Move closer!");
-      return;
-    }
-
-    if(Date.now()<p.lastSteal+15000) {
-      notice(p.id,"Wait before stealing again!");
-      return;
-    }
-
-    if(Date.now()<target.shieldUntil) {
-      notice(p.id,"This player's base is protected!");
-      return;
-    }
-
-    const index=target.owned.indexOf(data.characterId);
-    if(index===-1) return;
-
-    target.owned.splice(index,1);
-    p.owned.push(data.characterId);
-    p.lastSteal=Date.now();
-
-    const item=characters.find(c=>c.id===data.characterId);
-
-    notice(p.id,"You stole "+(item?item.name:"a character")+"!");
-    notice(target.id,"Someone stole one of your characters!");
-
-    broadcast();
-  });
-
-  // DAILY REWARD
-  socket.on("dailyReward",() => {
-    const now=Date.now();
-    const DAY=24*60*60*1000;
-
-    if(p.lastDaily && now-p.lastDaily<DAY) {
-      notice(p.id,"Daily reward already claimed!");
-      return;
-    }
-
-    p.lastDaily=now;
-    p.coins+=500;
-
-    notice(p.id,"Daily reward: 500 coins!");
-    broadcast();
-  });
-
-  // REBIRTH
-  socket.on("rebirth",() => {
-    if(p.baseLevel<10 || p.coins<10000) {
-      notice(p.id,"Need Base Level 10 and 10,000 coins!");
-      return;
-    }
-
-    p.coins=1000;
-    p.owned=[];
-    p.baseLevel=1;
-    p.rebirths++;
-
-    notice(p.id,"Rebirth complete! Rebirths: "+p.rebirths);
-    broadcast();
-  });
-
-  // TRADE OFFER
-  socket.on("tradeOffer",data => {
-    if(!data || typeof data.targetId!=="string" ||
-       typeof data.characterId!=="string") return;
-
-    const target=players[data.targetId];
-
-    if(!target || target.id===p.id) return;
-    if(!p.owned.includes(data.characterId)) return;
-
-    if(distance(p,target)>12) {
-      notice(p.id,"Move closer to trade!");
-      return;
-    }
-
-    pendingTrades[target.id]={
-      from:p.id,
-      to:target.id,
-      characterId:data.characterId,
-      expires:Date.now()+30000
-    };
-
-    io.to(target.id).emit("tradeIncoming",{
-      from:p.id,
-      name:p.name,
-      characterId:data.characterId
+      characters,
+      baseHealth:p.baseHealth
     });
 
-    notice(p.id,"Trade request sent!");
-  });
-
-  // ACCEPT TRADE
-  socket.on("tradeAccept",data => {
-    if(!data || typeof data.from!=="string") return;
-
-    const trade=pendingTrades[p.id];
-    const other=players[data.from];
-
-    if(!trade || trade.from!==data.from ||
-       trade.expires<Date.now() || !other) {
-      notice(p.id,"Trade request expired!");
-      delete pendingTrades[p.id];
-      return;
-    }
-
-    if(distance(p,other)>12 ||
-       !other.owned.includes(trade.characterId) ||
-       !p.owned.length) {
-      notice(p.id,"Trade could not be completed!");
-      delete pendingTrades[p.id];
-      return;
-    }
-
-    const theirItem=trade.characterId;
-    const myItem=p.owned[0];
-
-    other.owned.splice(other.owned.indexOf(theirItem),1);
-    p.owned.splice(p.owned.indexOf(myItem),1);
-
-    p.owned.push(theirItem);
-    other.owned.push(myItem);
-
-    delete pendingTrades[p.id];
-
-    notice(p.id,"Trade completed!");
-    notice(other.id,"Trade completed!");
-
+    socket.emit("chatHistory", chatHistory);
+    sendSystemChat(p.name + " joined the game!");
     broadcast();
-  });
 
-  socket.on("disconnect",() => {
-    delete players[p.id];
+    socket.on("chatMessage", raw => {
+      const message = cleanText(raw, 180);
+      if (!message) return;
 
-    for(const key in pendingTrades) {
-      if(pendingTrades[key].from===p.id ||
-         pendingTrades[key].to===p.id) {
-        delete pendingTrades[key];
+      const now = Date.now();
+      if (now - p.lastChat < 900) {
+        return notice(p.id, "Please wait before sending another message.");
       }
-    }
+      p.lastChat = now;
 
-    sendSystemChat(p.name+" left the game.");
-    broadcast();
-  });
+      const entry = {
+        type:"player", id:p.id, name:p.name, message, time:now
+      };
+      chatHistory.push(entry);
+      if (chatHistory.length > 40) chatHistory.shift();
+      io.emit("chatMessage", entry);
+    });
+
+    // Server-authoritative movement with world boundaries.
+    socket.on("move", data => {
+      if (!data) return;
+      const x = Number(data.x);
+      const z = Number(data.z);
+      const rotation = Number(data.rotation);
+      if (![x,z,rotation].every(Number.isFinite)) return;
+      if (Math.hypot(x-p.x,z-p.z) > 2) return;
+
+      p.x = Math.max(-180, Math.min(180, x));
+      p.z = Math.max(-180, Math.min(180, z));
+      p.rotation = rotation;
+      socket.broadcast.emit("playerMoved", safePlayer(p));
+    });
+
+    socket.on("buyCharacter", async id => {
+      const item = characters.find(c => c.id === id);
+      if (!item) return;
+      if (p.coins < item.price) return notice(p.id, "Not enough coins!");
+
+      p.coins -= item.price;
+      p.owned.push(item.id);
+      await savePlayer(p);
+      notice(p.id, "You bought " + item.name + "!");
+      broadcast();
+    });
+
+    socket.on("upgradeBase", async () => {
+      const price = p.baseLevel * 300;
+      if (p.baseLevel >= 10) return notice(p.id, "Maximum base level reached!");
+      if (p.coins < price) return notice(p.id, "Not enough coins!");
+
+      p.coins -= price;
+      p.baseLevel++;
+      p.baseHealth = Math.min(100 + p.baseLevel * 30, p.baseHealth + 30);
+      await savePlayer(p);
+      notice(p.id, "Base upgraded!");
+      broadcast();
+    });
+
+    socket.on("protectBase", async () => {
+      const price = 200 * p.baseLevel;
+      if (p.coins < price) return notice(p.id, "Not enough coins!");
+
+      p.coins -= price;
+      p.shieldUntil = Date.now() + 60000;
+      await savePlayer(p);
+      notice(p.id, "Base protected for 60 seconds!");
+      broadcast();
+    });
+
+    socket.on("teleportBase", () => {
+      // Each account has a stable assigned plot.
+      const hash = crypto.createHash("sha256")
+        .update(p.username).digest();
+      const slot = hash.readUInt16BE(0) % 10;
+      const angle = slot * Math.PI * 2 / 10;
+      p.x = Math.cos(angle) * 65;
+      p.z = Math.sin(angle) * 65;
+      socket.emit("teleportBase", { x:p.x, z:p.z });
+      broadcast();
+    });
+
+    socket.on("stealCharacter", async data => {
+      if (!data || typeof data.targetId !== "string" ||
+          typeof data.characterId !== "string") return;
+      const target = players[data.targetId];
+      if (!target || target.id === p.id) return;
+      if (distance(p,target) > 8) return notice(p.id, "Move closer!");
+      if (Date.now() < p.lastSteal + 15000) {
+        return notice(p.id, "Wait before stealing again!");
+      }
+      if (Date.now() < target.shieldUntil) {
+        return notice(p.id, "This player's base is protected!");
+      }
+
+      const index = target.owned.indexOf(data.characterId);
+      if (index === -1) return;
+
+      target.owned.splice(index,1);
+      p.owned.push(data.characterId);
+      p.lastSteal = Date.now();
+
+      await Promise.all([savePlayer(p), savePlayer(target)]);
+      notice(p.id, "Character stolen!");
+      notice(target.id, "Someone stole one of your characters!");
+      broadcast();
+    });
+
+    socket.on("dailyReward", async () => {
+      const now = Date.now();
+      const DAY = 24 * 60 * 60 * 1000;
+      if (p.lastDaily && now-p.lastDaily < DAY) {
+        return notice(p.id, "Daily reward already claimed!");
+      }
+      p.lastDaily = now;
+      p.coins += 500;
+      await savePlayer(p);
+      notice(p.id, "Daily reward: 500 coins!");
+      broadcast();
+    });
+
+    socket.on("rebirth", async () => {
+      if (p.baseLevel < 10 || p.coins < 10000) {
+        return notice(p.id, "Need Base Level 10 and 10,000 coins!");
+      }
+      p.coins = 1000;
+      p.owned = [];
+      p.baseLevel = 1;
+      p.baseHealth = 100;
+      p.rebirths++;
+      await savePlayer(p);
+      notice(p.id, "Rebirth complete!");
+      broadcast();
+    });
+
+    socket.on("tradeOffer", data => {
+      if (!data || typeof data.targetId !== "string" ||
+          typeof data.characterId !== "string") return;
+      const target = players[data.targetId];
+      if (!target || target.id === p.id ||
+          !p.owned.includes(data.characterId)) return;
+      if (distance(p,target) > 12) return notice(p.id, "Move closer to trade!");
+
+      pendingTrades[target.id] = {
+        from:p.id, to:target.id,
+        characterId:data.characterId,
+        expires:Date.now()+30000
+      };
+
+      io.to(target.id).emit("tradeIncoming", {
+        from:p.id, name:p.name, characterId:data.characterId
+      });
+      notice(p.id, "Trade request sent!");
+    });
+
+    socket.on("tradeAccept", async data => {
+      if (!data || typeof data.from !== "string") return;
+      const trade = pendingTrades[p.id];
+      const other = players[data.from];
+
+      if (!trade || trade.from !== data.from ||
+          trade.expires < Date.now() || !other) {
+        delete pendingTrades[p.id];
+        return notice(p.id, "Trade request expired!");
+      }
+
+      if (distance(p,other) > 12 ||
+          !other.owned.includes(trade.characterId) ||
+          !p.owned.length) {
+        delete pendingTrades[p.id];
+        return notice(p.id, "Trade could not be completed!");
+      }
+
+      const theirItem = trade.characterId;
+      const myItem = p.owned[0];
+      other.owned.splice(other.owned.indexOf(theirItem),1);
+      p.owned.splice(p.owned.indexOf(myItem),1);
+      p.owned.push(theirItem);
+      other.owned.push(myItem);
+      delete pendingTrades[p.id];
+
+      await Promise.all([savePlayer(p), savePlayer(other)]);
+      notice(p.id, "Trade completed!");
+      notice(other.id, "Trade completed!");
+      broadcast();
+    });
+
+    socket.on("disconnect", async () => {
+      await savePlayer(p).catch(console.error);
+      delete players[p.id];
+
+      for (const key in pendingTrades) {
+        if (pendingTrades[key].from === p.id ||
+            pendingTrades[key].to === p.id) {
+          delete pendingTrades[key];
+        }
+      }
+
+      sendSystemChat(p.name + " left the game.");
+      broadcast();
+    });
+  } catch (error) {
+    console.error("Connection setup error:", error);
+    socket.disconnect(true);
+  }
 });
 
-// CHARACTER INCOME
-setInterval(() => {
-  for(const p of Object.values(players)) {
-    let income=0;
-
-    for(const id of p.owned) {
-      const item=characters.find(c=>c.id===id);
-      if(item) income+=item.income;
+// Passive income and automatic saving.
+setInterval(async () => {
+  for (const p of Object.values(players)) {
+    let income = 0;
+    for (const id of p.owned) {
+      const item = characters.find(c => c.id === id);
+      if (item) income += item.income;
     }
-
-    p.coins+=income*p.baseLevel;
+    p.coins += income * p.baseLevel;
+    await savePlayer(p).catch(console.error);
   }
-
   broadcast();
-},5000);
+}, 5000);
 
-// TSUNAMI EVENT
+// Tsunami: players and bases are affected during the event.
+// High ground (y is client-side) is not yet validated server-side.
 setInterval(() => {
-  tsunamiActive=true;
-  io.emit("tsunami",true);
+  tsunamiActive = true;
+  io.emit("tsunami", true);
+
+  const damageTimer = setInterval(async () => {
+    for (const p of Object.values(players)) {
+      if (Date.now() < p.shieldUntil) continue;
+      p.baseHealth = Math.max(0, p.baseHealth - 5);
+      await savePlayer(p).catch(console.error);
+      notice(p.id, "🌊 Tsunami damaged your base! Health: " + p.baseHealth);
+    }
+    broadcast();
+  }, 3000);
 
   setTimeout(() => {
-    tsunamiActive=false;
-    io.emit("tsunami",false);
+    clearInterval(damageTimer);
+    tsunamiActive = false;
+    io.emit("tsunami", false);
     broadcast();
-  },18000);
-},90000);
+  }, 18000);
+}, 90000);
 
-// HEALTH CHECK
-app.get("/health",(req,res) => {
-  res.json({
-    status:"ok",
-    players:Object.keys(players).length,
-    characters:characters.length,
-    chat:"enabled"
+initializeDatabase().then(() => {
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log("STEAL A SHERU BHAI running on port " + PORT);
   });
-});
-
-app.get("/",(req,res) => {
-  res.sendFile(__dirname+"/public/index.html");
-});
-
-server.listen(PORT,"0.0.0.0",() => {
-  console.log("STEAL A SHERU BHAI 9.0 running on port "+PORT);
+}).catch(error => {
+  console.error("Database initialization failed:", error);
+  process.exit(1);
 });
