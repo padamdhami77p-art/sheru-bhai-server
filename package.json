@@ -2,221 +2,223 @@
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
-const crypto = require("crypto");
 
 const app = express();
 const server = http.createServer(app);
-
-const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  }
-});
+const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 10;
 
-const players = {};
+app.use(express.static("public"));
+
 const characters = [
-  { name: "Sheru", rarity: "Common", price: 50, income: 5 },
-  { name: "Tiger Bhai", rarity: "Rare", price: 200, income: 15 },
-  { name: "Mountain King", rarity: "Epic", price: 600, income: 40 },
-  { name: "Golden Sheru", rarity: "Legendary", price: 1500, income: 100 },
-  { name: "Galaxy Sheru", rarity: "Mythic", price: 5000, income: 300 }
+  {name:"Sheru",rarity:"Common",rate:2},
+  {name:"Tiger Sheru",rarity:"Common",rate:4},
+  {name:"Ninja Sheru",rarity:"Rare",rate:8},
+  {name:"King Sheru",rarity:"Epic",rate:15},
+  {name:"Dragon Sheru",rarity:"Legendary",rate:30},
+  {name:"Golden Sheru",rarity:"Mythic",rate:60},
+  {name:"Snow Sheru",rarity:"Rare",rate:9},
+  {name:"Fire Sheru",rarity:"Epic",rate:18},
+  {name:"Shadow Sheru",rarity:"Legendary",rate:35},
+  {name:"Galaxy Sheru",rarity:"Mythic",rate:75}
 ];
 
-let shopStock = characters.map((character, index) => ({
-  ...character,
-  id: `shop-${index}`
-}));
+const players = {};
+let worldCoins = [];
 
-let nextBase = 1;
-
-app.get("/", (req, res) => {
-  res.send("STEAL A SHERU BHAI multiplayer server is running!");
-});
-
-app.get("/health", (req, res) => {
-  res.json({
-    status: "online",
-    players: Object.keys(players).length,
-    maximumPlayers: MAX_PLAYERS
+for(let i=0;i<30;i++){
+  worldCoins.push({
+    id:i,
+    x:Math.random()*80-40,
+    z:Math.random()*80-40,
+    value:10
   });
-});
+}
 
-function publicPlayers() {
-  const result = {};
+function publicPlayers(){
+  const result={};
 
-  for (const [id, player] of Object.entries(players)) {
-    result[id] = {
+  for(const id in players){
+    result[id]={
       id,
-      name: player.name,
-      x: player.x,
-      z: player.z,
-      coins: player.coins,
-      base: player.base,
-      characters: player.characters
+      name:players[id].name,
+      x:players[id].x,
+      z:players[id].z,
+      coins:players[id].coins,
+      character:players[id].character,
+      base:players[id].base
     };
   }
 
   return result;
 }
 
-function sendWorld() {
-  io.emit("worldUpdate", {
-    players: publicPlayers(),
-    shop: shopStock
-  });
-}
+io.on("connection",socket=>{
 
-io.on("connection", (socket) => {
-  if (Object.keys(players).length >= MAX_PLAYERS) {
+  if(Object.keys(players).length>=MAX_PLAYERS){
     socket.emit("serverFull");
     socket.disconnect(true);
     return;
   }
 
-  const player = {
-    id: socket.id,
-    name: "Player",
-    x: 0,
-    z: 0,
-    coins: 500,
-    base: nextBase++,
-    characters: [],
-    locked: false
+  players[socket.id]={
+    name:"Sheru_"+Math.floor(Math.random()*9999),
+    x:0,
+    z:0,
+    coins:100,
+    character:"Sheru",
+    inventory:["Sheru"],
+    base:"Starter Base"
   };
 
-  players[socket.id] = player;
-
-  socket.emit("joined", {
-    id: socket.id,
-    base: player.base,
-    players: publicPlayers(),
-    shop: shopStock
+  socket.emit("init",{
+    id:socket.id,
+    players:publicPlayers(),
+    worldCoins,
+    characters
   });
 
-  sendWorld();
-
-  socket.on("setName", (name) => {
-    if (typeof name !== "string") return;
-
-    const cleanName = name.trim().slice(0, 16);
-    if (cleanName.length > 0) {
-      player.name = cleanName;
-      sendWorld();
-    }
+  socket.broadcast.emit("joined",{
+    id:socket.id,
+    ...publicPlayers()[socket.id]
   });
 
-  socket.on("move", (data) => {
-    if (!data || typeof data !== "object") return;
+  socket.on("move",data=>{
+    const p=players[socket.id];
+    if(!p || !data) return;
 
-    const x = Number(data.x);
-    const z = Number(data.z);
+    const x=Number(data.x);
+    const z=Number(data.z);
 
-    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    if(!Number.isFinite(x)||!Number.isFinite(z)) return;
+    if(Math.abs(x-p.x)>5 || Math.abs(z-p.z)>5) return;
 
-    // Keep movement inside the game world.
-    player.x = Math.max(-500, Math.min(500, x));
-    player.z = Math.max(-500, Math.min(500, z));
+    p.x=Math.max(-50,Math.min(50,x));
+    p.z=Math.max(-50,Math.min(50,z));
 
-    socket.broadcast.emit("playerMoved", {
-      id: player.id,
-      x: player.x,
-      z: player.z
+    io.emit("moved",{
+      id:socket.id,
+      x:p.x,
+      z:p.z
     });
   });
 
-  socket.on("buyCharacter", (characterId) => {
-    const item = shopStock.find(c => c.id === characterId);
+  socket.on("collect",id=>{
+    const p=players[socket.id];
+    if(!p || !Number.isInteger(id)) return;
 
-    if (!item || player.coins < item.price) return;
+    const coin=worldCoins.find(c=>c.id===id);
+    if(!coin) return;
 
-    player.coins -= item.price;
+    if(Math.hypot(p.x-coin.x,p.z-coin.z)>5) return;
 
-    player.characters.push({
-      id: crypto.randomUUID(),
-      name: item.name,
-      rarity: item.rarity,
-      income: item.income
+    p.coins+=coin.value;
+    worldCoins=worldCoins.filter(c=>c.id!==id);
+
+    io.emit("coinRemoved",id);
+    socket.emit("coins",p.coins);
+  });
+
+  socket.on("buyCharacter",index=>{
+    const p=players[socket.id];
+    const c=characters[index];
+
+    if(!p || !c) return;
+
+    const prices={
+      Common:50,
+      Rare:150,
+      Epic:350,
+      Legendary:800,
+      Mythic:2000
+    };
+
+    const price=prices[c.rarity];
+
+    if(p.coins<price || p.inventory.includes(c.name)) return;
+
+    p.coins-=price;
+    p.inventory.push(c.name);
+    p.character=c.name;
+
+    socket.emit("purchase",{
+      coins:p.coins,
+      inventory:p.inventory,
+      character:c.name
     });
 
-    shopStock = shopStock.filter(c => c.id !== characterId);
-
-    socket.emit("message", `You bought ${item.name}!`);
-    sendWorld();
+    io.emit("playerInfo",{
+      id:socket.id,
+      character:c.name
+    });
   });
 
-  socket.on("lockBase", () => {
-    player.locked = !player.locked;
+  socket.on("rename",name=>{
+    if(typeof name!=="string") return;
 
-    socket.emit(
-      "message",
-      player.locked ? "Your base is locked!" : "Your base is unlocked!"
-    );
+    name=name.trim().slice(0,16);
+    if(!name) return;
 
-    sendWorld();
+    players[socket.id].name=name;
+
+    io.emit("renamed",{
+      id:socket.id,
+      name
+    });
   });
 
-  socket.on("stealCharacter", (data) => {
-    if (!data || typeof data.ownerId !== "string") return;
+  socket.on("steal",targetId=>{
+    const p=players[socket.id];
+    const target=players[targetId];
 
-    const owner = players[data.ownerId];
+    if(!p || !target || targetId===socket.id) return;
 
-    if (!owner || owner.id === player.id || owner.locked) return;
+    if(Math.hypot(p.x-target.x,p.z-target.z)>4) return;
 
-    // Require players to be close to the other player's base.
-    const distance = Math.hypot(
-      player.x - owner.x,
-      player.z - owner.z
-    );
+    const available=target.inventory.filter(c=>c!=="Sheru");
+    if(!available.length) return;
 
-    if (distance > 8) return;
+    const stolen=available[0];
 
-    const character = owner.characters[0];
+    target.inventory=target.inventory.filter(c=>c!==stolen);
+    p.inventory.push(stolen);
+    p.character=stolen;
 
-    if (!character) return;
-
-    owner.characters.shift();
-    player.characters.push(character);
-
-    socket.emit("message", `You stole ${character.name}!`);
-    io.to(owner.id).emit("message", "Someone stole a character from your base!");
-
-    sendWorld();
+    io.emit("stealResult",{
+      thief:socket.id,
+      victim:targetId,
+      character:stolen
+    });
   });
 
-  socket.on("disconnect", () => {
+  socket.on("disconnect",()=>{
     delete players[socket.id];
-    sendWorld();
+    io.emit("left",socket.id);
+  });
+
+});
+
+app.get("/health",(req,res)=>{
+  res.json({
+    online:true,
+    players:Object.keys(players).length
   });
 });
 
-// Give players coins from their characters.
-setInterval(() => {
-  for (const player of Object.values(players)) {
-    const income = player.characters.reduce(
-      (total, character) => total + character.income,
-      0
+setInterval(()=>{
+  for(const id in players){
+    const c=characters.find(
+      c=>c.name===players[id].character
     );
 
-    player.coins += income;
+    players[id].coins+=c ? c.rate : 2;
+
+    io.to(id).emit("coins",players[id].coins);
   }
+},10000);
 
-  sendWorld();
-}, 1000);
-
-// Refresh the shop every 30 seconds.
-setInterval(() => {
-  shopStock = characters.map((character, index) => ({
-    ...character,
-    id: `shop-${index}-${crypto.randomUUID().slice(0, 6)}`
-  }));
-
-  sendWorld();
-}, 30000);
-
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Sheru Bhai server running on port ${PORT}`);
+server.listen(PORT,"0.0.0.0",()=>{
+  console.log("STEAL A SHERU BHAI 3.0 ONLINE");
 });
