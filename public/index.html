@@ -1,23 +1,541 @@
-STEAL A SHERU BHAI *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bd8ff;font-family:Arial,sans-serif;color:#fff}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#101827d9;border:2px solid #ffffff38;border-radius:14px;padding:9px 12px;box-shadow:0 4px 15px #0005}.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.money{font-weight:900;color:#ffe65b;font-size:19px}.small{font-size:11px;color:#d8e5f5}.buttons{position:absolute;right:12px;top:85px;display:grid;gap:7px;pointer-events:auto}.buttons button,.action{border:0;border-radius:11px;background:#172b49;color:white;font-weight:bold;padding:10px 13px;box-shadow:0 3px 0 #071323}.buttons button:active,.action:active{transform:translateY(2px)}#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.joystick{width:116px;height:116px;border-radius:50%;background:#15243a66;border:2px solid #ffffff70;position:relative;pointer-events:auto;touch-action:none}.stick{width:45px;height:45px;border-radius:50%;background:#ffffffb8;position:absolute;left:34px;top:34px}.rightControls{display:flex;gap:9px;align-items:end;pointer-events:auto;flex-wrap:wrap;justify-content:end;max-width:65%}.action{min-width:65px;min-height:48px;background:#ff9f1c;color:#1b1b1b}.action.green{background:#30d477}.action.red{background:#ff5252;color:white}#notice{position:absolute;top:24%;left:50%;transform:translateX(-50%);background:#101827e8;padding:12px 18px;border-radius:12px;display:none;text-align:center;font-weight:bold;max-width:85%}#shop{position:absolute;left:10px;top:86px;width:min(290px,72vw);max-height:42vh;overflow:auto;pointer-events:auto;display:none}#shop h3{margin:0 0 8px} .item{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff20;font-size:12px}.item button{background:#24c875;color:#092114;border:0;border-radius:7px;padding:5px 8px;font-weight:bold}#leader{position:absolute;right:10px;bottom:145px;max-width:170px;font-size:11px;pointer-events:none}#namebox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#111d30;padding:22px;border-radius:16px;z-index:5;text-align:center;pointer-events:auto}#namebox input{padding:10px;border-radius:8px;border:0;width:180px}#namebox button{padding:10px;border:0;border-radius:8px;background:#2bd17d;font-weight:bold;margin-left:5px}@media(min-width:800px){.joystick{width:130px;height:130px}.buttons{top:100px}} 
 
-🐯 STEAL A SHERU BHAI
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STEAL A SHERU BHAI</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bd8ff;font-family:Arial,sans-serif;color:#fff}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#101827d9;border:2px solid #ffffff38;border-radius:14px;padding:9px 12px;box-shadow:0 4px 15px #0005}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.money{font-weight:900;color:#ffe65b;font-size:19px}
+.small{font-size:11px;color:#d8e5f5}
+.buttons{position:absolute;right:12px;top:85px;display:grid;gap:7px;pointer-events:auto}
+.buttons button,.action{border:0;border-radius:11px;background:#172b49;color:white;font-weight:bold;padding:10px 13px;box-shadow:0 3px 0 #071323}
+.buttons button:active,.action:active{transform:translateY(2px)}
+#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.joystick{width:116px;height:116px;border-radius:50%;background:#15243a66;border:2px solid #ffffff70;position:relative;pointer-events:auto;touch-action:none}
+.stick{width:45px;height:45px;border-radius:50%;background:#ffffffb8;position:absolute;left:34px;top:34px}
+.rightControls{display:flex;gap:9px;align-items:end;pointer-events:auto;flex-wrap:wrap;justify-content:end;max-width:65%}
+.action{min-width:65px;min-height:48px;background:#ff9f1c;color:#1b1b1b}
+.action.green{background:#30d477}
+.action.red{background:#ff5252;color:white}
+#notice{position:absolute;top:24%;left:50%;transform:translateX(-50%);background:#101827e8;padding:12px 18px;border-radius:12px;display:none;text-align:center;font-weight:bold;max-width:85%}
+#shop{position:absolute;left:10px;top:86px;width:min(290px,72vw);max-height:42vh;overflow:auto;pointer-events:auto;display:none}
+#shop h3{margin:0 0 8px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff20;font-size:12px}
+.item button{background:#24c875;color:#092114;border:0;border-radius:7px;padding:5px 8px;font-weight:bold}
+#leader{position:absolute;right:10px;bottom:145px;max-width:170px;font-size:11px;pointer-events:none}
+#namebox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#111d30;padding:22px;border-radius:16px;z-index:5;text-align:center;pointer-events:auto}
+#namebox input{padding:10px;border-radius:8px;border:0;width:180px}
+#namebox button{padding:10px;border:0;border-radius:8px;background:#2bd17d;font-weight:bold;margin-left:5px}
+@media(min-width:800px){.joystick{width:130px;height:130px}.buttons{top:100px}}
+</style>
+</head>
+<body>
 
-Connecting...
+<div id="game"></div>
 
-$500
+<div id="hud">
+  <div class="top">
+    <div class="panel">
+      <div style="font-weight:900">🐯 STEAL A SHERU BHAI</div>
+      <div class="small" id="players">Connecting...</div>
+    </div>
+    <div class="panel">
+      <div class="money" id="cash">$500</div>
+      <div class="small" id="income">Income: $0/s</div>
+    </div>
+  </div>
 
-Income: $0/s
+  <div class="buttons">
+    <button id="shopBtn">🛒 SHOP</button>
+    <button id="collectBtn">💰 COLLECT</button>
+    <button id="upgradeBtn">⬆️ UPGRADE</button>
+    <button id="shieldBtn">🛡️ SHIELD</button>
+    <button id="boostBtn">⚡ 2X BOOST</button>
+  </div>
 
-🛒 SHOP💰 COLLECT⬆️ UPGRADE🛡️ SHIELD⚡ 2X BOOST
+  <div id="shop" class="panel">
+    <h3>🚂 SHERU CONVEYOR SHOP</h3>
+    <div id="items"></div>
+  </div>
 
-🚂 SHERU CONVEYOR SHOP
+  <div id="leader" class="panel">Players</div>
+  <div id="notice"></div>
 
-Players
+  <div id="bottom">
+    <div class="joystick" id="joy">
+      <div class="stick" id="stick"></div>
+    </div>
 
-⬆ JUMP🦹 STEAL🏠 MY BASE
+    <div class="rightControls">
+      <button class="action" id="jump">⬆ JUMP</button>
+      <button class="action green" id="steal">🦹 STEAL</button>
+      <button class="action red" id="home">🏠 MY BASE</button>
+    </div>
+  </div>
+</div>
 
-🐯 Enter your name
+<div id="namebox">
+  <h2>🐯 Enter your name</h2>
+  <input id="playername" maxlength="16" placeholder="Sheru player">
+  <button id="join">PLAY</button>
+</div>
 
-PLAY
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
-(()=>{const socket=io();let myId=null,myBase=0,state=null,scene,camera,renderer,me,world=[],others={},yaw=0,pitch=.45,keys={},move={x:0,z:0},jumpY=0,jumpV=0;const $=id=>document.getElementById(id);function notice(t){$('notice').textContent=t;$('notice').style.display='block';clearTimeout(notice.t);notice.t=setTimeout(()=>$('notice').style.display='none',2600)} function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.8})}function box(w,h,d,c,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);scene.add(m);return m}function sphere(r,c,x,y,z){let m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c));m.position.set(x,y,z);scene.add(m);return m} function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd8ff);scene.fog=new THREE.Fog(0x8bd8ff,55,125);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x54804b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);sun.castShadow=true;scene.add(sun);box(100,.5,100,0x43c94c,0,-.35,0); // paths and conveyor strip box(5,.12,65,0xe33242,0,.02,0);box(4,.15,28,0x202c3b,0,.05,-31);for(let i=0;i<12;i++)box(4.5,.08,.22,0xb5c2d0,0,.16,-18-i*2.2); // 10 personal bases for(let i=0;i<10;i++){let x=(i%5)*11-22,z=i<5?-12:12;box(9,.35,8,0x22e35d,x,.1,z);box(9,.4,.4,0xffffff,x,.35,z-4);box(.4,.4,8,0xffffff,x-4.5,.35,z);box(.4,.4,8,0xffffff,x+4.5,.35,z);box(2,1.5,1.2,0x1676ce,x,.95,z-3.1);for(let j=0;j<3;j++)box(.22,1.8,.22,0xffd84b,x-2+j*2,.9,z+3.4);} // city blocks and hills for(let i=0;i<24;i++){let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.abs(x)<30&&Math.abs(z)<23)continue;let h=2+Math.random()*8;box(3+Math.random()*4,h,3+Math.random()*4,[0x64748b,0x9aa7b7,0x758ba1][i%3],x,h/2,z);}for(let i=0;i<8;i++){let h=5+Math.random()*8;let hill=sphere(h,0x438d42,(Math.random()-.5)*90,h*.4,(Math.random()-.5)*90);hill.scale.y=.55;} me=makeAvatar(0xffc34d);animate();} function makeAvatar(color){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,4,8),mat(color));body.position.y=1;g.add(body);let head=sphere(.34,0xffd7a5,0,1.75,0);head.position.set(0,1.75,0);g.add(head);let hair=sphere(.35,0x70401e,0,2,0);hair.scale.set(1,.45,1);g.add(hair);let eye1=sphere(.045,0x111111,-.12,1.78,.29),eye2=sphere(.045,0x111111,.12,1.78,.29);g.add(eye1,eye2);scene.add(g);return g;} function renderState(s){state=s;$('players').textContent=`${s.players.length}/10 players online`;let p=s.players.find(p=>p.id===myId);if(p){$('cash').textContent='$'+Math.floor(p.coins).toLocaleString();$('income').textContent='Income: $'+p.owned.reduce((a,c)=>a+c.rate,0)*p.level*p.boost+'/s';} for(const pl of s.players){if(pl.id===myId){me.position.set(pl.x,jumpY,pl.z);continue;}if(!others[pl.id])others[pl.id]=makeAvatar(0x55aaff);others[pl.id].position.set(pl.x,0,pl.z);}for(const id of Object.keys(others))if(!s.players.some(p=>p.id===id)){scene.remove(others[id]);delete others[id];} $('leader').innerHTML='<b>🏆 SERVER PLAYERS</b><br>'+s.players.map(p=>p.name+' · $'+Math.floor(p.coins)).join('<br>');$('items').innerHTML=s.conveyor.map(c=>`<div class="item"><span><b>${c.char.name}</b><br>${c.char.rarity} · $${c.char.price}</span><button data-buy="${c.uid}">BUY</button></div>`).join('')||'Conveyor restocking...';$('items').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>socket.emit('buy',b.dataset.buy));if(s.event.ends>Date.now())notice('🌊 '+s.event.name+' — reach the high platform!');} function animate(){requestAnimationFrame(animate);if(!me)return;const p=state?.players.find(p=>p.id===myId);if(p){const desired=new THREE.Vector3(p.x+Math.sin(yaw)*10,7+pitch*8,p.z+Math.cos(yaw)*10);camera.position.lerp(desired,.12);camera.lookAt(p.x,1,p.z);}renderer.render(scene,camera);} function sendMove(){if(Math.abs(move.x)+Math.abs(move.z)>.05)socket.emit('move',move);}setInterval(sendMove,70); socket.on('connect',()=>{});socket.on('welcome',d=>{myId=socket.id;myBase=d.base;if(!scene)init();$('namebox').style.display='block';});socket.on('state',renderState);socket.on('notice',notice);socket.on('full',()=>notice('Server full — try again soon.')); $('join').onclick=()=>{socket.emit('name',$('playername').value||'Sheru Player');$('namebox').style.display='none';};$('shopBtn').onclick=()=>{$('shop').style.display=$('shop').style.display==='block'?'none':'block';};$('collectBtn').onclick=()=>socket.emit('collect');$('upgradeBtn').onclick=()=>socket.emit('upgrade');$('shieldBtn').onclick=()=>socket.emit('shield');$('boostBtn').onclick=()=>socket.emit('boost');$('steal').onclick=()=>{if(!state)return;let p=state.players.filter(p=>p.id!==myId).sort((a,b)=>Math.hypot(a.x-state.players.find(q=>q.id===myId).x,a.z-state.players.find(q=>q.id===myId).z)-Math.hypot(b.x-state.players.find(q=>q.id===myId).x,b.z-state.players.find(q=>q.id===myId).z))[0];if(p)socket.emit('steal',p.id);else notice('No other player nearby');};$('home').onclick=()=>{const b=state?.players.find(p=>p.id===myId);if(b){me.position.set((b.base%5)*11-22,0,b.base<5?-12:12);socket.emit('move',{x:0,z:0});}};$('jump').onpointerdown=()=>{jumpV=.22;}; // touch joystick const joy=$('joy'),stick=$('stick');let active=false;function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=38;if(l>m){dx=dx/l*m;dy=dy/l*m;}stick.style.transform=`translate(${dx}px,${dy}px)`;move={x:dx/m,z:dy/m};}joy.onpointerdown=e=>{active=true;joy.setPointerCapture(e.pointerId);joyMove(e);};joy.onpointermove=e=>{if(active)joyMove(e);};joy.onpointerup=joy.onpointercancel=()=>{active=false;move={x:0,z:0};stick.style.transform='';}; // keyboard and camera drag addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')jumpV=.22;});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);setInterval(()=>{if(keys.w||keys.arrowup)move.z=-1;if(keys.s||keys.arrowdown)move.z=1;if(keys.a||keys.arrowleft)move.x=-1;if(keys.d||keys.arrowright)move.x=1;},60);let drag=null;renderer?.domElement.addEventListener('pointerdown',e=>drag={x:e.clientX,y:e.clientY});addEventListener('pointerup',()=>drag=null);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-drag.x)*.006;pitch=Math.max(.1,Math.min(.9,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY};}}); setInterval(()=>{if(jumpY>0||jumpV>0){jumpY+=jumpV;jumpV-=.012;if(jumpY<0){jumpY=0;jumpV=0;}}},30);addEventListener('resize',()=>{if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}); })();
+<script>
+(()=>{
+const socket=io();
+
+let myId=null,myBase=0,state=null;
+let scene,camera,renderer,me;
+let others={},yaw=0,pitch=.45;
+let keys={},move={x:0,z:0};
+let jumpY=0,jumpV=0,drag=null;
+
+const $=id=>document.getElementById(id);
+
+function notice(t){
+  $('notice').textContent=t;
+  $('notice').style.display='block';
+  clearTimeout(notice.t);
+  notice.t=setTimeout(()=>{
+    $('notice').style.display='none';
+  },2600);
+}
+
+function mat(c){
+  return new THREE.MeshStandardMaterial({
+    color:c,
+    roughness:.8
+  });
+}
+
+function box(w,h,d,c,x,y,z){
+  let m=new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    mat(c)
+  );
+  m.position.set(x,y,z);
+  scene.add(m);
+  return m;
+}
+
+function sphere(r,c,x,y,z){
+  let m=new THREE.Mesh(
+    new THREE.SphereGeometry(r,16,12),
+    mat(c)
+  );
+  m.position.set(x,y,z);
+  scene.add(m);
+  return m;
+}
+
+function init(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x8bd8ff);
+  scene.fog=new THREE.Fog(0x8bd8ff,55,125);
+
+  camera=new THREE.PerspectiveCamera(
+    65,innerWidth/innerHeight,.1,300
+  );
+
+  renderer=new THREE.WebGLRenderer({
+    antialias:true
+  });
+
+  renderer.setPixelRatio(
+    Math.min(devicePixelRatio,2)
+  );
+
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+
+  $('game').appendChild(renderer.domElement);
+
+  renderer.domElement.addEventListener(
+    'pointerdown',e=>{
+      drag={x:e.clientX,y:e.clientY};
+    }
+  );
+
+  scene.add(new THREE.HemisphereLight(
+    0xffffff,0x54804b,2
+  ));
+
+  let sun=new THREE.DirectionalLight(0xffffff,2);
+  sun.position.set(20,35,10);
+  sun.castShadow=true;
+  scene.add(sun);
+
+  box(100,.5,100,0x43c94c,0,-.35,0);
+
+  // Paths and conveyor strip
+  box(5,.12,65,0xe33242,0,.02,0);
+  box(4,.15,28,0x202c3b,0,.05,-31);
+
+  for(let i=0;i<12;i++){
+    box(4.5,.08,.22,0xb5c2d0,0,.16,-18-i*2.2);
+  }
+
+  // Ten personal bases
+  for(let i=0;i<10;i++){
+    let x=(i%5)*11-22;
+    let z=i<5?-12:12;
+
+    box(9,.35,8,0x22e35d,x,.1,z);
+    box(9,.4,.4,0xffffff,x,.35,z-4);
+    box(.4,.4,8,0xffffff,x-4.5,.35,z);
+    box(.4,.4,8,0xffffff,x+4.5,.35,z);
+
+    box(2,1.5,1.2,0x1676ce,x,.95,z-3.1);
+
+    for(let j=0;j<3;j++){
+      box(.22,1.8,.22,0xffd84b,
+        x-2+j*2,.9,z+3.4);
+    }
+  }
+
+  // City buildings and hills
+  for(let i=0;i<24;i++){
+    let x=(Math.random()-.5)*90;
+    let z=(Math.random()-.5)*90;
+
+    if(Math.abs(x)<30&&Math.abs(z)<23)continue;
+
+    let h=2+Math.random()*8;
+
+    box(
+      3+Math.random()*4,
+      h,
+      3+Math.random()*4,
+      [0x64748b,0x9aa7b7,0x758ba1][i%3],
+      x,h/2,z
+    );
+  }
+
+  for(let i=0;i<8;i++){
+    let h=5+Math.random()*8;
+    let hill=sphere(
+      h,0x438d42,
+      (Math.random()-.5)*90,
+      h*.4,
+      (Math.random()-.5)*90
+    );
+    hill.scale.y=.55;
+  }
+
+  me=makeAvatar(0xffc34d);
+  animate();
+}
+
+function makeAvatar(color){
+  let g=new THREE.Group();
+
+  let body=new THREE.Mesh(
+    new THREE.CapsuleGeometry(.42,.75,4,8),
+    mat(color)
+  );
+
+  body.position.y=1;
+  g.add(body);
+
+  let head=sphere(.34,0xffd7a5,0,1.75,0);
+  head.position.set(0,1.75,0);
+  g.add(head);
+
+  let hair=sphere(.35,0x70401e,0,2,0);
+  hair.scale.set(1,.45,1);
+  g.add(hair);
+
+  let eye1=sphere(.045,0x111111,-.12,1.78,.29);
+  let eye2=sphere(.045,0x111111,.12,1.78,.29);
+
+  g.add(eye1,eye2);
+  scene.add(g);
+
+  return g;
+}
+
+function renderState(s){
+  state=s;
+
+  $('players').textContent=
+    `${s.players.length}/10 players online`;
+
+  let p=s.players.find(p=>p.id===myId);
+
+  if(p){
+    $('cash').textContent=
+      '$'+Math.floor(p.coins).toLocaleString();
+
+    $('income').textContent=
+      'Income: $'+
+      p.owned.reduce((a,c)=>a+c.rate,0)
+      *p.level*p.boost+'/s';
+  }
+
+  for(const pl of s.players){
+    if(pl.id===myId){
+      me.position.set(pl.x,jumpY,pl.z);
+      continue;
+    }
+
+    if(!others[pl.id]){
+      others[pl.id]=makeAvatar(0x55aaff);
+    }
+
+    others[pl.id].position.set(pl.x,0,pl.z);
+  }
+
+  for(const id of Object.keys(others)){
+    if(!s.players.some(p=>p.id===id)){
+      scene.remove(others[id]);
+      delete others[id];
+    }
+  }
+
+  $('leader').innerHTML=
+    '<b>🏆 SERVER PLAYERS</b><br>'+
+    s.players.map(p=>
+      p.name+' · $'+Math.floor(p.coins)
+    ).join('<br>');
+
+  $('items').innerHTML=
+    s.conveyor.map(c=>`
+      <div class="item">
+        <span>
+          <b>${c.char.name}</b><br>
+          ${c.char.rarity} · $${c.char.price}
+        </span>
+        <button data-buy="${c.uid}">BUY</button>
+      </div>
+    `).join('')||'Conveyor restocking...';
+
+  $('items').querySelectorAll('[data-buy]').forEach(b=>{
+    b.onclick=()=>socket.emit('buy',b.dataset.buy);
+  });
+
+  if(s.event.ends>Date.now()){
+    notice('🌊 '+s.event.name+' — reach the high platform!');
+  }
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  if(!me)return;
+
+  const p=state?.players.find(p=>p.id===myId);
+
+  if(p){
+    const desired=new THREE.Vector3(
+      p.x+Math.sin(yaw)*10,
+      7+pitch*8,
+      p.z+Math.cos(yaw)*10
+    );
+
+    camera.position.lerp(desired,.12);
+    camera.lookAt(p.x,1,p.z);
+  }
+
+  renderer.render(scene,camera);
+}
+
+function sendMove(){
+  if(Math.abs(move.x)+Math.abs(move.z)>.05){
+    socket.emit('move',move);
+  }
+}
+
+setInterval(sendMove,70);
+
+socket.on('connect',()=>{});
+
+socket.on('welcome',d=>{
+  myId=socket.id;
+  myBase=d.base;
+
+  if(!scene)init();
+
+  $('namebox').style.display='block';
+});
+
+socket.on('state',renderState);
+socket.on('notice',notice);
+
+socket.on('full',()=>{
+  notice('Server full — try again soon.');
+});
+
+$('join').onclick=()=>{
+  socket.emit(
+    'name',
+    $('playername').value||'Sheru Player'
+  );
+
+  $('namebox').style.display='none';
+};
+
+$('shopBtn').onclick=()=>{
+  $('shop').style.display=
+    $('shop').style.display==='block'?'none':'block';
+};
+
+$('collectBtn').onclick=()=>socket.emit('collect');
+$('upgradeBtn').onclick=()=>socket.emit('upgrade');
+$('shieldBtn').onclick=()=>socket.emit('shield');
+$('boostBtn').onclick=()=>socket.emit('boost');
+
+$('steal').onclick=()=>{
+  if(!state)return;
+
+  const mePlayer=state.players.find(p=>p.id===myId);
+  if(!mePlayer)return;
+
+  const targets=state.players.filter(p=>p.id!==myId);
+
+  const p=targets.sort((a,b)=>
+    Math.hypot(a.x-mePlayer.x,a.z-mePlayer.z)-
+    Math.hypot(b.x-mePlayer.x,b.z-mePlayer.z)
+  )[0];
+
+  if(p){
+    socket.emit('steal',p.id);
+  }else{
+    notice('No other player nearby');
+  }
+};
+
+$('home').onclick=()=>{
+  const b=state?.players.find(p=>p.id===myId);
+
+  if(b){
+    me.position.set(
+      (b.base%5)*11-22,
+      0,
+      b.base<5?-12:12
+    );
+
+    socket.emit('move',{x:0,z:0});
+  }
+};
+
+$('jump').onpointerdown=()=>{
+  jumpV=.22;
+};
+
+// Touch joystick
+const joy=$('joy');
+const stick=$('stick');
+
+let active=false;
+
+function joyMove(e){
+  const r=joy.getBoundingClientRect();
+
+  const cx=r.left+r.width/2;
+  const cy=r.top+r.height/2;
+
+  let dx=e.clientX-cx;
+  let dy=e.clientY-cy;
+
+  let l=Math.hypot(dx,dy);
+  let m=38;
+
+  if(l>m){
+    dx=dx/l*m;
+    dy=dy/l*m;
+  }
+
+  stick.style.transform=
+    `translate(${dx}px,${dy}px)`;
+
+  move={x:dx/m,z:dy/m};
+}
+
+joy.onpointerdown=e=>{
+  active=true;
+  joy.setPointerCapture(e.pointerId);
+  joyMove(e);
+};
+
+joy.onpointermove=e=>{
+  if(active)joyMove(e);
+};
+
+joy.onpointerup=joy.onpointercancel=()=>{
+  active=false;
+  move={x:0,z:0};
+  stick.style.transform='';
+};
+
+// Keyboard controls
+addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+
+  if(e.key===' ')jumpV=.22;
+});
+
+addEventListener('keyup',e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+setInterval(()=>{
+  if(keys.w||keys.arrowup)move.z=-1;
+  if(keys.s||keys.arrowdown)move.z=1;
+  if(keys.a||keys.arrowleft)move.x=-1;
+  if(keys.d||keys.arrowright)move.x=1;
+},60);
+
+// Camera drag
+addEventListener('pointerup',()=>drag=null);
+
+addEventListener('pointermove',e=>{
+  if(drag){
+    yaw-=(e.clientX-drag.x)*.006;
+
+    pitch=Math.max(
+      .1,
+      Math.min(.9,pitch+(e.clientY-drag.y)*.004)
+    );
+
+    drag={x:e.clientX,y:e.clientY};
+  }
+});
+
+// Jump animation
+setInterval(()=>{
+  if(jumpY>0||jumpV>0){
+    jumpY+=jumpV;
+    jumpV-=.012;
+
+    if(jumpY<0){
+      jumpY=0;
+      jumpV=0;
+    }
+  }
+},30);
+
+// Resize
+addEventListener('resize',()=>{
+  if(!camera)return;
+
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+})();
+</script>
+</body>
+</html>
