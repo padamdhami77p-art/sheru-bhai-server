@@ -1,16 +1,38 @@
-
-{
-  "name": "steal-a-sheru-bhai",
-  "version": "10.0.0",
-  "description": "STEAL A SHERU BHAI Multiplayer Game",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "express": "^4.21.2",
-    "pg": "^8.13.1",
-    "socket.io": "^4.8.1"
-  }
-}
+const express=require('express');
+const http=require('http');
+const {Server}=require('socket.io');
+const app=express(),server=http.createServer(app),io=new Server(server,{cors:{origin:'*'}});
+app.use(express.static('public'));
+app.get('/health',(req,res)=>res.json({ok:true,game:'STEAL A SHERU BHAI'}));
+const PORT=process.env.PORT||3000,MAX=10;
+const defs=[
+ ['Sheru','Common',10,50],['Chotu Sheru','Common',15,75],['Babu Sheru','Common',20,100],['Ninja Sheru','Common',25,125],['Police Sheru','Common',30,150],['Farmer Sheru','Common',35,175],['DJ Sheru','Rare',60,300],['King Sheru','Rare',75,375],['Robot Sheru','Rare',90,450],['Fire Sheru','Rare',110,550],['Ice Sheru','Rare',130,650],['Ninja Master','Rare',150,750],['Golden Sheru','Epic',220,1100],['Shadow Sheru','Epic',260,1300],['Thunder Sheru','Epic',300,1500],['Galaxy Sheru','Epic',360,1800],['Dragon Sheru','Epic',420,2100],['Diamond Sheru','Epic',500,2500],['Phoenix Sheru','Legendary',700,3500],['Titan Sheru','Legendary',850,4250],['Cosmic Sheru','Legendary',1000,5000],['Samurai Sheru','Legendary',1200,6000],['Emperor Sheru','Legendary',1500,7500],['Rainbow Sheru','Legendary',1800,9000],['Void Sheru','Mythic',2500,12500],['God Sheru','Mythic',3200,16000],['Eternal Sheru','Mythic',4000,20000],['Ultra Sheru','Mythic',5000,25000],['Infinity Sheru','Mythic',6500,32500],['SUPREME SHERU','Mythic',9000,45000]
+].map((d,i)=>({id:i,name:d[0],rarity:d[1],rate:d[2],price:d[3]}));
+const players={},bases={},conveyor=[];let event={name:'',ends:0};
+function randChar(){return defs[Math.floor(Math.random()*defs.length)];}
+function spawn(){if(conveyor.length<8)conveyor.push({uid:Math.random().toString(36).slice(2),char:randChar(),x:Math.random()*5-2.5});}
+for(let i=0;i<8;i++)spawn();
+function pub(p){return {id:p.id,name:p.name,x:p.x,z:p.z,coins:p.coins,base:p.base,owned:p.owned,level:p.level,shield:p.shield,boost:p.boost};}
+function snapshot(){return {players:Object.values(players).map(pub),bases,conveyor,event,defs};}
+function emit(){io.emit('state',snapshot());}
+function msg(id,text){io.to(id).emit('notice',text);}
+function ownBase(p){return (p.owned||[]).length;}
+function updateBase(p){bases[p.base]={owner:p.id,name:p.name,owned:p.owned,level:p.level,shield:p.shield};}
+io.on('connection',s=>{
+ if(Object.keys(players).length>=MAX){s.emit('full');s.disconnect(true);return;}
+ const slot=Array.from({length:MAX},(_,i)=>i).find(i=>!Object.values(players).some(p=>p.base===i));
+ const p=players[s.id]={id:s.id,name:'Player'+Math.floor(100+Math.random()*900),x:(slot%5)*9-18,z:slot<5?-9:9,coins:500,base:slot,owned:[],level:1,shield:0,boost:1,lastMove:0};
+ updateBase(p);s.emit('welcome',{id:s.id,base:slot,defs});
+ s.on('name',n=>{p.name=String(n||'Player').replace(/[<>]/g,'').slice(0,16);updateBase(p);emit();});
+ s.on('move',v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z))return;const dx=Math.max(-1,Math.min(1,v.x)),dz=Math.max(-1,Math.min(1,v.z));p.x=Math.max(-27,Math.min(27,p.x+dx*.65));p.z=Math.max(-24,Math.min(24,p.z+dz*.65));});
+ s.on('buy',uid=>{const i=conveyor.findIndex(c=>c.uid===uid);if(i<0)return;const c=conveyor[i];if(p.coins<c.char.price){msg(s.id,'Not enough coins!');return;}if(ownBase(p)>=10){msg(s.id,'Your base is full! Upgrade or make room.');return;}p.coins-=c.char.price;p.owned.push({...c.char,serial:Date.now()+Math.random()});conveyor.splice(i,1);spawn();updateBase(p);msg(s.id,'Purchased '+c.char.name+'!');emit();});
+ s.on('collect',()=>{let gain=p.owned.reduce((a,c)=>a+c.rate,0)*p.level*p.boost;p.coins+=Math.floor(gain);msg(s.id,'Collected +$'+Math.floor(gain));emit();});
+ s.on('upgrade',()=>{const cost=p.level*1500;if(p.level>=10){msg(s.id,'Maximum base level reached!');return;}if(p.coins<cost){msg(s.id,'Upgrade costs $'+cost);return;}p.coins-=cost;p.level++;updateBase(p);msg(s.id,'Base upgraded to level '+p.level);emit();});
+ s.on('shield',()=>{if(p.shield>Date.now()){msg(s.id,'Your base shield is already active!');return;}if(p.coins<1000){msg(s.id,'Shield costs $1,000');return;}p.coins-=1000;p.shield=Date.now()+30000;updateBase(p);msg(s.id,'Base protected for 30 seconds!');emit();});
+ s.on('steal',targetId=>{const t=players[targetId];if(!t||t.id===p.id||Math.hypot(p.x-t.x,p.z-t.z)>4)return;if(t.shield>Date.now()){msg(s.id,'That base is protected!');return;}if(!t.owned.length){msg(s.id,'That base has no characters!');return;}const c=t.owned.pop();p.owned.push(c);updateBase(t);updateBase(p);msg(s.id,'You stole '+c.name+'!');msg(t.id,p.name+' stole '+c.name+'!');emit();});
+ s.on('boost',()=>{if(p.coins<2500){msg(s.id,'2x boost costs $2,500');return;}p.coins-=2500;p.boost=2;setTimeout(()=>{if(players[s.id]){p.boost=1;emit();}},60000);msg(s.id,'2x income for 60 seconds!');emit();});
+ s.on('disconnect',()=>{delete players[s.id];delete bases[p.base];emit();});emit();
+});
+setInterval(()=>{spawn();for(const p of Object.values(players)){if(p.owned.length)p.coins+=Math.floor(p.owned.reduce((a,c)=>a+c.rate,0)*p.level*p.boost/5);}if(event.ends&&Date.now()>event.ends){event={name:'',ends:0};for(const p of Object.values(players))p.boost=1;}emit();},1000);
+setInterval(()=>{if(!event.ends){event={name:'TSUNAMI WARNING!',ends:Date.now()+20000};for(const p of Object.values(players))p.boost=2;io.emit('notice','ðŸŒŠ TSUNAMI! Get to the high safe platform!');emit();}},120000);
+server.listen(PORT,'0.0.0.0',()=>console.log('STEAL A SHERU BHAI running on '+PORT));
