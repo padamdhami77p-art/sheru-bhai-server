@@ -7,21 +7,36 @@
 <title>STEAL A SHERU BHAI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101b2b;color:white;font-family:Arial;overflow:hidden}
-button,input{padding:12px;border:0;border-radius:10px;margin:4px}
-button{background:#16c784;color:#071b18;font-weight:bold}
+body{margin:0;overflow:hidden;background:#101b2b;color:white;font-family:Arial}
+button,input{border:0;border-radius:10px;padding:11px;margin:3px}
+button{background:#16c784;color:#06251b;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.95)}
 input{background:#eaf2ff;width:90%}
-#login{position:fixed;inset:0;background:#101b2b;z-index:20;display:flex;align-items:center;justify-content:center}
-.panel{background:#1c2e45;padding:24px;border-radius:20px;width:90%;max-width:360px;text-align:center}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:none;pointer-events:none}
-.bar{background:#172a40;padding:10px;border-radius:12px;display:inline-block;margin:3px}
-#menu{position:fixed;bottom:15px;left:0;right:0;display:none;text-align:center}
-#menu button{font-size:12px}
-#chat{position:fixed;bottom:90px;left:10px;width:220px;display:none}
-#messages{height:100px;overflow:auto;background:#142238aa;padding:6px;border-radius:8px;font-size:12px}
-#controls{position:fixed;right:15px;bottom:100px;display:none}
-#controls button{width:55px;height:55px}
-#notice{position:fixed;top:40%;width:100%;text-align:center;font-size:25px;font-weight:bold;pointer-events:none}
+#login{position:fixed;inset:0;background:#101b2b;z-index:30;display:flex;align-items:center;justify-content:center}
+.panel{background:#1c2e45;padding:22px;border-radius:18px;width:92%;max-width:380px;text-align:center}
+#hud{position:fixed;top:7px;left:5px;right:5px;display:none;pointer-events:none;z-index:5}
+.bar{background:#172a40dd;padding:8px;border-radius:10px;display:inline-block;margin:2px;font-size:12px}
+#menu{position:fixed;bottom:8px;left:0;right:0;display:none;text-align:center;z-index:5}
+#menu button{font-size:11px;padding:10px 8px}
+#controls{position:fixed;bottom:105px;left:12px;display:none;z-index:5}
+#controls button{width:48px;height:48px;font-size:18px;opacity:.9}
+#actions{position:fixed;bottom:115px;right:12px;display:none;z-index:5;text-align:center}
+#actions button{width:65px;height:58px;font-size:12px}
+#chat{position:fixed;bottom:170px;left:8px;width:220px;display:none;z-index:6}
+#messages{height:100px;overflow:auto;background:#142238dd;padding:6px;border-radius:8px;font-size:12px}
+#notice{position:fixed;top:38%;width:100%;text-align:center;font-size:22px;font-weight:bold;pointer-events:none;z-index:10;text-shadow:2px 2px 4px black}
+#modal{display:none;position:fixed;inset:0;background:#000c;z-index:20;overflow:auto;padding:15px}
+#modal .panel{margin:35px auto;text-align:left}
+#modal button{margin:5px}
+.item{background:#30445d;padding:9px;border-radius:10px;margin:7px 0}
+.small{font-size:12px;color:#cbd8e8}
+#close{float:right}
+#worldLabel{position:fixed;top:85px;left:50%;transform:translateX(-50%);z-index:4;background:#172a40bb;padding:7px 12px;border-radius:10px;font-size:12px;pointer-events:none}
+@media(min-width:800px){
+ #controls{bottom:100px;left:25px}
+ #actions{bottom:100px;right:25px}
+ #menu button{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -29,9 +44,10 @@ input{background:#eaf2ff;width:90%}
 <div id="login">
  <div class="panel">
   <h1>🐶 STEAL A SHERU BHAI</h1>
-  <p>Enter your account</p>
+  <p>Multiplayer Sheru World</p>
   <input id="username" placeholder="Username" maxlength="18">
   <input id="password" type="password" placeholder="Password">
+  <br>
   <button onclick="account('login')">LOGIN</button>
   <button onclick="account('register')">REGISTER</button>
   <p id="status"></p>
@@ -41,19 +57,35 @@ input{background:#eaf2ff;width:90%}
 <div id="hud">
  <span class="bar">🪙 <b id="coins">500</b></span>
  <span class="bar">👥 <b id="online">1</b>/10</span>
- <span class="bar">🏠 Base Lv <b id="level">1</b></span>
+ <span class="bar">🏠 Lv <b id="level">1</b></span>
  <span class="bar">❤️ <b id="health">100</b></span>
+ <span class="bar">♻️ <b id="rebirths">0</b></span>
 </div>
 
+<div id="worldLabel">🐶 SHERU WORLD</div>
 <div id="notice"></div>
 
 <div id="menu">
  <button onclick="openShop()">🛒 SHOP</button>
- <button onclick="showInventory()">🎒 INVENTORY</button>
+ <button onclick="showInventory()">🎒 PETS</button>
  <button onclick="upgrade()">⬆️ UPGRADE</button>
  <button onclick="daily()">🎁 DAILY</button>
- <button onclick="teleport()">🏠 MY BASE</button>
+ <button onclick="teleport()">🏠 BASE</button>
+ <button onclick="toggleLock()">🔒 LOCK</button>
+ <button onclick="rebirth()">♻️ REBIRTH</button>
  <button onclick="toggleChat()">💬 CHAT</button>
+</div>
+
+<div id="controls">
+ <button onclick="move(0,-3)">▲</button><br>
+ <button onclick="move(-3,0)">◀</button>
+ <button onclick="move(0,3)">▼</button>
+ <button onclick="move(3,0)">▶</button>
+</div>
+
+<div id="actions">
+ <button onclick="hitNearest()">🏏 HIT</button><br>
+ <button onclick="stealNearest()">🥷 STEAL</button>
 </div>
 
 <div id="chat">
@@ -62,16 +94,9 @@ input{background:#eaf2ff;width:90%}
  <button onclick="sendChat()">SEND</button>
 </div>
 
-<div id="controls">
- <button onclick="move(0,-1)">▲</button><br>
- <button onclick="move(-1,0)">◀</button>
- <button onclick="move(1,0)">▶</button><br>
- <button onclick="move(0,1)">▼</button>
-</div>
-
-<div id="modal" style="display:none;position:fixed;inset:0;background:#000b;z-index:10;overflow:auto;padding:20px">
- <div class="panel" style="margin:40px auto">
-  <button onclick="closeModal()" style="float:right">✖</button>
+<div id="modal">
+ <div class="panel">
+  <button id="close" onclick="closeModal()">✖</button>
   <h2 id="modalTitle">SHOP</h2>
   <div id="modalContent"></div>
  </div>
@@ -82,120 +107,392 @@ input{background:#eaf2ff;width:90%}
 <script>
 let socket,token="",state={},scene,camera,renderer,avatar;
 let x=0,z=0;
+let otherPlayers={};
+let playerMeshes={};
+let conveyorMeshes=[];
+let baseMeshes=[];
+let lastMove=0;
+let noticeTimer;
+
+const colors={
+ Common:0xaaaaaa,Rare:0x3399ff,Epic:0xaa55ff,
+ Legendary:0xffaa22,Mythic:0xff44cc,Secret:0x111111
+};
 
 async function account(type){
  const username=document.getElementById("username").value.trim();
  const password=document.getElementById("password").value;
  const status=document.getElementById("status");
- status.textContent="Please wait...";
+ status.textContent="Connecting...";
  try{
   const r=await fetch("/api/"+type,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({username,password})
   });
-  const data=await r.json();
-  if(!r.ok)throw Error(data.error||"Failed");
-  token=data.token;
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error||"Failed");
+  token=d.token;
   localStorage.setItem("sheru_token",token);
   startGame();
  }catch(e){status.textContent=e.message}
 }
 
+async function autoLogin(){
+ const saved=localStorage.getItem("sheru_token");
+ if(!saved)return;
+ token=saved;
+ try{
+  const r=await fetch("/api/me",{
+   headers:{Authorization:"Bearer "+token}
+  });
+  if(!r.ok)throw Error("Login expired");
+  startGame();
+ }catch(e){
+  localStorage.removeItem("sheru_token");
+ }
+}
+
 function startGame(){
  document.getElementById("login").style.display="none";
- document.getElementById("hud").style.display="block";
- document.getElementById("menu").style.display="block";
- document.getElementById("controls").style.display="block";
- createWorld();
- socket=io({auth:{token}});
- socket.on("connect_error",e=>{
-  document.getElementById("notice").textContent=e.message;
+ ["hud","menu","controls","actions"].forEach(id=>{
+  document.getElementById(id).style.display="block";
  });
+ createWorld();
+
+ socket=io({auth:{token}});
+
+ socket.on("connect_error",e=>{
+  say(e.message);
+  if(e.message.includes("login")){
+   localStorage.removeItem("sheru_token");
+  }
+ });
+
  socket.on("welcome",d=>{
   state=d.player;
+  x=state.x||0;z=state.z||0;
+  avatar.position.set(x,1,z);
   updateHUD();
+  drawConveyor(d.conveyor||[]);
+  say("Welcome "+state.username+"!");
  });
- socket.on("gameState",p=>{state=p;updateHUD()});
- socket.on("players",p=>{
-  document.getElementById("online").textContent=p.length;
+
+ socket.on("gameState",p=>{
+  state=p;
+  updateHUD();
+  updateBasePets();
  });
+
+ socket.on("players",list=>{
+  document.getElementById("online").textContent=list.length;
+  updateOtherPlayers(list);
+ });
+
+ socket.on("playerMoved",p=>{
+  if(playerMeshes[p.username]){
+   playerMeshes[p.username].position.set(p.x,1,p.z);
+  }
+ });
+
+ socket.on("conveyor",drawConveyor);
+
+ socket.on("notice",say);
+
+ socket.on("errorMessage",say);
+
+ socket.on("teleportBase",p=>{
+  x=p.x;z=p.z;
+  avatar.position.set(x,1,z);
+ });
+
+ socket.on("respawn",p=>{
+  x=p.x;z=p.z;
+  avatar.position.set(x,1,z);
+  say("🔄 RESPAWNED!");
+ });
+
+ socket.on("knockback",p=>{
+  if(p.from){
+   const dx=x-p.from.x,dz=z-p.from.z;
+   const len=Math.hypot(dx,dz)||1;
+   x+=dx/len*5;
+   z+=dz/len*5;
+   avatar.position.set(x,1,z);
+  }
+ });
+
+ socket.on("hitEffect",d=>{
+  if(d.target===state.username)say("💥 YOU GOT HIT!");
+ });
+
+ socket.on("baseLock",d=>{
+  if(d.username!==state.username)return;
+  state.baseLocked=d.locked;
+ });
+
  socket.on("chat",d=>{
   const m=document.getElementById("messages");
-  m.innerHTML+="<div>"+escapeHTML(d.username)+": "+escapeHTML(d.message)+"</div>";
+  const div=document.createElement("div");
+  div.textContent=d.username+": "+d.message;
+  m.appendChild(div);
   m.scrollTop=m.scrollHeight;
  });
+
  socket.on("tsunamiWarning",msg=>{
-  document.getElementById("notice").textContent=msg;
-  setTimeout(()=>document.getElementById("notice").textContent="",4000);
+  say(msg);
  });
- socket.on("teleportBase",p=>{
-  x=p.x;z=p.z;avatar.position.set(x,1,z);
+
+ socket.on("tsunamiEnded",()=>{
+  say("🌊 Tsunami ended!");
  });
 }
 
 function updateHUD(){
- document.getElementById("coins").textContent=state.coins??500;
- document.getElementById("level").textContent=state.baseLevel??1;
- document.getElementById("health").textContent=state.baseHealth??100;
+ document.getElementById("coins").textContent=Number(state.coins||0).toLocaleString();
+ document.getElementById("level").textContent=state.baseLevel||1;
+ document.getElementById("health").textContent=state.baseHealth||100;
+ document.getElementById("rebirths").textContent=state.rebirths||0;
+}
+
+function say(msg){
+ const n=document.getElementById("notice");
+ n.textContent=msg;
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>n.textContent="",3500);
 }
 
 function createWorld(){
  scene=new THREE.Scene();
- scene.background=new THREE.Color(0x85c9f2);
+ scene.background=new THREE.Color(0x83c9ef);
+ scene.fog=new THREE.Fog(0x83c9ef,100,250);
+
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
  renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
  document.body.appendChild(renderer.domElement);
- const light=new THREE.HemisphereLight(0xffffff,0x567744,2);
- scene.add(light);
+ renderer.domElement.style.position="fixed";
+ renderer.domElement.style.inset="0";
+ renderer.domElement.style.zIndex="0";
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x567744,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2);
+ sun.position.set(30,60,20);
+ sun.castShadow=true;
+ scene.add(sun);
+
  const ground=new THREE.Mesh(
   new THREE.PlaneGeometry(500,500),
   new THREE.MeshStandardMaterial({color:0x49a84d})
  );
  ground.rotation.x=-Math.PI/2;
+ ground.position.y=-.1;
+ ground.receiveShadow=true;
  scene.add(ground);
- for(let i=0;i<35;i++){
-  const h=5+Math.random()*8;
-  const house=new THREE.Mesh(
-   new THREE.BoxGeometry(7,h,7),
-   new THREE.MeshStandardMaterial({color:[0xffaa55,0xe8e8e8,0x55aaff][i%3]})
-  );
-  house.position.set(Math.random()*150-75,h/2,Math.random()*150-75);
-  scene.add(house);
- }
- avatar=new THREE.Mesh(
-  new THREE.BoxGeometry(1.5,2,1.5),
-  new THREE.MeshStandardMaterial({color:0xffcc33})
+
+ const road=new THREE.Mesh(
+  new THREE.BoxGeometry(260,.15,9),
+  new THREE.MeshStandardMaterial({color:0x555555})
  );
- avatar.position.y=1;
+ road.position.set(0,.02,-25);
+ scene.add(road);
+
+ createConveyor();
+ createBases();
+
+ avatar=createCharacter(0xffcc33);
+ avatar.position.set(0,1,0);
  scene.add(avatar);
- camera.position.set(0,9,14);
+
+ camera.position.set(0,10,14);
  animate();
+}
+
+function createCharacter(color){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(
+  new THREE.BoxGeometry(1.3,1.4,1),
+  new THREE.MeshStandardMaterial({color})
+ );
+ body.position.y=.9;
+ group.add(body);
+
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.65,16,12),
+  new THREE.MeshStandardMaterial({color})
+ );
+ head.position.y=1.9;
+ group.add(head);
+
+ for(let i=-1;i<=1;i+=2){
+  const ear=new THREE.Mesh(
+   new THREE.ConeGeometry(.2,.55,8),
+   new THREE.MeshStandardMaterial({color})
+  );
+  ear.position.set(i*.4,2.5,0);
+  group.add(ear);
+ }
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x111111});
+ for(let i=-1;i<=1;i+=2){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),eyeMat);
+  eye.position.set(i*.22,2,.57);
+  group.add(eye);
+ }
+ return group;
+}
+
+function createConveyor(){
+ const belt=new THREE.Mesh(
+  new THREE.BoxGeometry(35,1.1,5),
+  new THREE.MeshStandardMaterial({color:0x333d50})
+ );
+ belt.position.set(0,.55,-25);
+ scene.add(belt);
+
+ for(let i=0;i<20;i++){
+  const roller=new THREE.Mesh(
+   new THREE.CylinderGeometry(.35,.35,5,12),
+   new THREE.MeshStandardMaterial({color:0xaaaaaa})
+  );
+  roller.rotation.z=Math.PI/2;
+  roller.position.set(-16+i*1.7,.55,-25);
+  scene.add(roller);
+ }
+ const sign=makeTextBoard("SHERU CHARACTER SHOP",0x163e65);
+ sign.position.set(0,5,-29);
+ scene.add(sign);
+}
+
+function makeTextBoard(text,color){
+ const group=new THREE.Group();
+ const board=new THREE.Mesh(
+  new THREE.BoxGeometry(12,2,.4),
+  new THREE.MeshStandardMaterial({color})
+ );
+ group.add(board);
+ return group;
+}
+
+function createBases(){
+ for(let i=0;i<10;i++){
+  const bx=(i-4.5)*18;
+  const base=new THREE.Group();
+
+  const floor=new THREE.Mesh(
+   new THREE.BoxGeometry(14,.6,14),
+   new THREE.MeshStandardMaterial({color:0x4776a0})
+  );
+  floor.position.y=.3;
+  base.add(floor);
+
+  const wallMat=new THREE.MeshStandardMaterial({color:0xdce9f4});
+  [[0,2,-7],[0,2,7],[-7,2,0],[7,2,0]].forEach(([a,b,c],j)=>{
+   const wall=new THREE.Mesh(
+    new THREE.BoxGeometry(j<2?14:.5,4,j<2?.5:14),
+    wallMat
+   );
+   wall.position.set(a,b,c);
+   base.add(wall);
+  });
+
+  for(let level=1;level<5;level++){
+   const pad=new THREE.Mesh(
+    new THREE.BoxGeometry(1.6,.3,1.6),
+    new THREE.MeshStandardMaterial({color:0xf1ca45})
+   );
+   pad.position.set(-4+(level-1)*2.5,1.2,0);
+   base.add(pad);
+  }
+
+  base.position.set(bx,0,0);
+  scene.add(base);
+  baseMeshes.push(base);
+ }
+}
+
+function drawConveyor(list){
+ conveyorMeshes.forEach(m=>scene.remove(m));
+ conveyorMeshes=[];
+ list.forEach((c,i)=>{
+  const rarityColor=colors[c.rarity]||0xffffff;
+  const pet=createCharacter(rarityColor);
+  pet.position.set(-14+(i%8)*4,1.1,-25);
+  pet.scale.set(.8,.8,.8);
+  pet.userData.spawnId=c.spawnId;
+  pet.userData.character=c;
+  scene.add(pet);
+  conveyorMeshes.push(pet);
+ });
+}
+
+function updateBasePets(){
+ if(!state.inventory)return;
+ // Characters are displayed around the player's own base.
+ const bx=(state.baseSlot||0)*18-81;
+ state.inventory.slice(0,20).forEach((c,i)=>{
+  const existing=scene.getObjectByName("pet_"+state.username+"_"+i);
+  if(existing)return;
+  const pet=createCharacter(colors[c.rarity]||0xffcc33);
+  pet.name="pet_"+state.username+"_"+i;
+  pet.scale.set(.55,.55,.55);
+  pet.position.set(bx-5+(i%5)*2.3,1.1,3+Math.floor(i/5)*2);
+  scene.add(pet);
+ });
+}
+
+function updateOtherPlayers(list){
+ const active=new Set();
+ list.forEach(p=>{
+  if(p.username===state.username)return;
+  active.add(p.username);
+  if(!playerMeshes[p.username]){
+   const mesh=createCharacter(0x3399ff);
+   scene.add(mesh);
+   playerMeshes[p.username]=mesh;
+  }
+  playerMeshes[p.username].position.set(p.x,1,p.z);
+  otherPlayers[p.username]=p;
+ });
+ Object.keys(playerMeshes).forEach(name=>{
+  if(!active.has(name)){
+   scene.remove(playerMeshes[name]);
+   delete playerMeshes[name];
+   delete otherPlayers[name];
+  }
+ });
 }
 
 function animate(){
  requestAnimationFrame(animate);
  if(avatar){
-  camera.position.x=avatar.position.x;
-  camera.position.z=avatar.position.z+14;
-  camera.lookAt(avatar.position);
+  camera.position.x+=(avatar.position.x-camera.position.x)*.12;
+  camera.position.z+=(avatar.position.z+14-camera.position.z)*.12;
+  camera.position.y+=(avatar.position.y+9-camera.position.y)*.12;
+  camera.lookAt(avatar.position.x,1,avatar.position.z);
  }
+ conveyorMeshes.forEach((m,i)=>{
+  m.position.y=1.1+Math.sin(Date.now()/300+i)*.12;
+  m.rotation.y+=.01;
+ });
  renderer.render(scene,camera);
 }
 
 function move(dx,dz){
- if(!avatar)return;
- x+=dx*2;z+=dz*2;
- avatar.position.x=x;avatar.position.z=z;
- socket?.emit("move",{x,z});
+ if(!avatar||!socket?.connected)return;
+ x=Math.max(-120,Math.min(120,x+dx));
+ z=Math.max(-120,Math.min(120,z+dz));
+ avatar.position.set(x,1,z);
+ socket.emit("move",{x,z});
 }
 
 document.addEventListener("keydown",e=>{
- if(e.key==="w"||e.key==="ArrowUp")move(0,-1);
- if(e.key==="s"||e.key==="ArrowDown")move(0,1);
- if(e.key==="a"||e.key==="ArrowLeft")move(-1,0);
- if(e.key==="d"||e.key==="ArrowRight")move(1,0);
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ if(e.key==="w"||e.key==="ArrowUp")move(0,-2);
+ if(e.key==="s"||e.key==="ArrowDown")move(0,2);
+ if(e.key==="a"||e.key==="ArrowLeft")move(-2,0);
+ if(e.key==="d"||e.key==="ArrowRight")move(2,0);
 });
 
 function openModal(title,html){
@@ -203,32 +500,74 @@ function openModal(title,html){
  document.getElementById("modalContent").innerHTML=html;
  document.getElementById("modal").style.display="block";
 }
-function closeModal(){document.getElementById("modal").style.display="none"}
+function closeModal(){
+ document.getElementById("modal").style.display="none";
+}
 
 function openShop(){
- const items=[
- ["Sheru","Common",100,"sheru_0"],
- ["Mini Sheru","Common",150,"sheru_1"],
- ["Ninja Sheru","Rare",500,"sheru_2"],
- ["King Sheru","Epic",1500,"sheru_3"],
- ["Dragon Sheru","Legendary",5000,"sheru_4"],
- ["Golden Sheru","Mythic",15000,"sheru_5"]
- ];
- openModal("🛒 CHARACTER SHOP",items.map(c=>
-  `<p>${c[0]} - ${c[1]} - 🪙${c[2]} 
-  <button onclick="buy('${c[3]}')">BUY</button></p>`
+ const list=conveyorMeshes.map(m=>m.userData.character).filter(Boolean);
+ if(!list.length){
+  openModal("🛒 CONVEYOR SHOP","<p>New Sheru characters are arriving. Please wait!</p>");
+  return;
+ }
+ openModal("🛒 MOVING CONVEYOR",list.map(c=>
+  `<div class="item">
+   <b>${escapeHTML(c.name)}</b><br>
+   <span class="small">${c.rarity} · 🪙 ${Number(c.price).toLocaleString()} · +${c.income}/5 sec</span><br>
+   <button onclick="buy('${c.spawnId}')">BUY</button>
+  </div>`
  ).join(""));
 }
-function buy(id){socket.emit("buyCharacter",id);closeModal()}
+function buy(id){
+ socket.emit("buyCharacter",id);
+ closeModal();
+}
+
 function showInventory(){
  const inv=state.inventory||[];
- openModal("🎒 INVENTORY",inv.length?
-  inv.map(c=>`<p>${escapeHTML(c.name)} - ${c.rarity}</p>`).join(""):
-  "No characters yet");
+ openModal("🎒 YOUR SHERU PETS",
+ inv.length?inv.map(c=>
+  `<div class="item"><b>${escapeHTML(c.name)}</b><br>
+  ${escapeHTML(c.rarity)} · +${c.income} coins / 5 sec</div>`
+ ).join(""):"<p>No characters yet. Visit the conveyor shop!</p>");
 }
-function upgrade(){socket.emit("upgradeBase")}
-function daily(){socket.emit("dailyReward")}
-function teleport(){socket.emit("teleportBase")}
+
+function upgrade(){
+ socket.emit("upgradeBase");
+}
+function daily(){
+ socket.emit("dailyReward");
+}
+function teleport(){
+ socket.emit("teleportBase");
+}
+function toggleLock(){
+ socket.emit("toggleBaseLock");
+}
+function rebirth(){
+ if(confirm("Rebirth needs Base Level 10 and 100,000 coins. Continue?"))
+ socket.emit("rebirth");
+}
+
+function nearestPlayer(){
+ let nearest=null,best=9999;
+ Object.values(otherPlayers).forEach(p=>{
+  const d=Math.hypot(p.x-x,p.z-z);
+  if(d<best){best=d;nearest=p;}
+ });
+ return best<=10?nearest:null;
+}
+function hitNearest(){
+ const p=nearestPlayer();
+ if(!p)return say("No player nearby!");
+ socket.emit("batHit",p.username);
+}
+function stealNearest(){
+ const p=nearestPlayer();
+ if(!p)return say("Move closer to a player base!");
+ socket.emit("stealCharacter",p.username);
+}
+
 function toggleChat(){
  const c=document.getElementById("chat");
  c.style.display=c.style.display==="block"?"none":"block";
@@ -243,19 +582,16 @@ function escapeHTML(s){
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+
 window.addEventListener("resize",()=>{
  if(camera&&renderer){
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
  }
 });
-const saved=localStorage.getItem("sheru_token");
-if(saved){
- token=saved;
- fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:"",password:""})})
- .catch(()=>{});
-}
+
+autoLogin();
 </script>
 </body>
 </html>
