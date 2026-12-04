@@ -5,593 +5,294 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>STEAL A SHERU BHAI</title>
+<script src="/socket.io/socket.io.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101b2b;color:white;font-family:Arial}
-button,input{border:0;border-radius:10px;padding:11px;margin:3px}
-button{background:#16c784;color:#06251b;font-weight:bold;cursor:pointer}
-button:active{transform:scale(.95)}
-input{background:#eaf2ff;width:90%}
-#login{position:fixed;inset:0;background:#101b2b;z-index:30;display:flex;align-items:center;justify-content:center}
-.panel{background:#1c2e45;padding:22px;border-radius:18px;width:92%;max-width:380px;text-align:center}
-#hud{position:fixed;top:7px;left:5px;right:5px;display:none;pointer-events:none;z-index:5}
-.bar{background:#172a40dd;padding:8px;border-radius:10px;display:inline-block;margin:2px;font-size:12px}
-#menu{position:fixed;bottom:8px;left:0;right:0;display:none;text-align:center;z-index:5}
-#menu button{font-size:11px;padding:10px 8px}
-#controls{position:fixed;bottom:105px;left:12px;display:none;z-index:5}
-#controls button{width:48px;height:48px;font-size:18px;opacity:.9}
-#actions{position:fixed;bottom:115px;right:12px;display:none;z-index:5;text-align:center}
-#actions button{width:65px;height:58px;font-size:12px}
-#chat{position:fixed;bottom:170px;left:8px;width:220px;display:none;z-index:6}
-#messages{height:100px;overflow:auto;background:#142238dd;padding:6px;border-radius:8px;font-size:12px}
-#notice{position:fixed;top:38%;width:100%;text-align:center;font-size:22px;font-weight:bold;pointer-events:none;z-index:10;text-shadow:2px 2px 4px black}
-#modal{display:none;position:fixed;inset:0;background:#000c;z-index:20;overflow:auto;padding:15px}
-#modal .panel{margin:35px auto;text-align:left}
-#modal button{margin:5px}
-.item{background:#30445d;padding:9px;border-radius:10px;margin:7px 0}
-.small{font-size:12px;color:#cbd8e8}
+body{margin:0;overflow:hidden;background:#79c8ee;color:white;font-family:Arial}
+canvas{display:block}
+button{background:#174c70;color:white;border:1px solid #5b91b4;border-radius:10px;padding:10px;font-weight:bold}
+button:active{background:#1597ce}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:5px;pointer-events:none}
+.panel{background:#102238ed;padding:10px;border-radius:12px;font-size:13px}
+#menu{position:absolute;top:75px;left:8px;display:grid;gap:5px}
+#bottom{position:absolute;bottom:12px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end}
+#pad{display:grid;grid-template-columns:48px 48px 48px;gap:4px}
+#pad button{height:44px}
+#actions{display:grid;gap:5px}
+#info{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#102238fa;border:2px solid #64caff;padding:15px;border-radius:15px;width:88%;max-width:380px;max-height:75vh;overflow:auto}
+#info button{margin:3px}
 #close{float:right}
-#worldLabel{position:fixed;top:85px;left:50%;transform:translateX(-50%);z-index:4;background:#172a40bb;padding:7px 12px;border-radius:10px;font-size:12px;pointer-events:none}
-@media(min-width:800px){
- #controls{bottom:100px;left:25px}
- #actions{bottom:100px;right:25px}
- #menu button{font-size:13px}
-}
+#toast{display:none;position:absolute;top:43%;left:50%;transform:translateX(-50%);background:#102238;padding:12px;border-radius:10px}
+#chat{position:absolute;bottom:120px;left:8px;width:190px;background:#102238bd;padding:8px;border-radius:10px}
+#messages{height:65px;overflow:auto;font-size:11px}
+#chat input{width:115px}
 </style>
 </head>
 <body>
 
-<div id="login">
- <div class="panel">
-  <h1>🐶 STEAL A SHERU BHAI</h1>
-  <p>Multiplayer Sheru World</p>
-  <input id="username" placeholder="Username" maxlength="18">
-  <input id="password" type="password" placeholder="Password">
-  <br>
-  <button onclick="account('login')">LOGIN</button>
-  <button onclick="account('register')">REGISTER</button>
-  <p id="status"></p>
- </div>
+<div id="top">
+<div class="panel"><b>🐻 STEAL A SHERU BHAI</b><br>
+<span id="coins">🪙 500</span> | <span id="level">Level 1</span><br>
+<span id="zone">🏙️ CITY</span></div>
+<div class="panel" id="online">Players: 1/10</div>
 </div>
-
-<div id="hud">
- <span class="bar">🪙 <b id="coins">500</b></span>
- <span class="bar">👥 <b id="online">1</b>/10</span>
- <span class="bar">🏠 Lv <b id="level">1</b></span>
- <span class="bar">❤️ <b id="health">100</b></span>
- <span class="bar">♻️ <b id="rebirths">0</b></span>
-</div>
-
-<div id="worldLabel">🐶 SHERU WORLD</div>
-<div id="notice"></div>
 
 <div id="menu">
- <button onclick="openShop()">🛒 SHOP</button>
- <button onclick="showInventory()">🎒 PETS</button>
- <button onclick="upgrade()">⬆️ UPGRADE</button>
- <button onclick="daily()">🎁 DAILY</button>
- <button onclick="teleport()">🏠 BASE</button>
- <button onclick="toggleLock()">🔒 LOCK</button>
- <button onclick="rebirth()">♻️ REBIRTH</button>
- <button onclick="toggleChat()">💬 CHAT</button>
-</div>
-
-<div id="controls">
- <button onclick="move(0,-3)">▲</button><br>
- <button onclick="move(-3,0)">◀</button>
- <button onclick="move(0,3)">▼</button>
- <button onclick="move(3,0)">▶</button>
-</div>
-
-<div id="actions">
- <button onclick="hitNearest()">🏏 HIT</button><br>
- <button onclick="stealNearest()">🥷 STEAL</button>
+<button onclick="show('shop')">🛒 SHOP</button>
+<button onclick="show('base')">🏠 BASE</button>
+<button onclick="show('inventory')">🎒 BAG</button>
+<button onclick="show('missions')">🎯 MISSIONS</button>
+<button onclick="show('leaderboard')">🏆 RANK</button>
+<button onclick="show('map')">🗺 MAP</button>
+<button onclick="show('rebirth')">🔄 REBIRTH</button>
+<button onclick="show('settings')">⚙️ SETTINGS</button>
 </div>
 
 <div id="chat">
- <div id="messages"></div>
- <input id="chatInput" placeholder="Message..." style="width:65%">
- <button onclick="sendChat()">SEND</button>
+<div id="messages">Welcome to Sheru World!</div>
+<input id="chatInput" placeholder="Message...">
+<button onclick="sendChat()">Send</button>
 </div>
 
-<div id="modal">
- <div class="panel">
-  <button id="close" onclick="closeModal()">✖</button>
-  <h2 id="modalTitle">SHOP</h2>
-  <div id="modalContent"></div>
- </div>
+<div id="bottom">
+<div id="pad">
+<span></span><button onclick="move(0,-1)">⬆️</button><span></span>
+<button onclick="move(-1,0)">⬅️</button>
+<button onclick="move(0,0)">⏹</button>
+<button onclick="move(1,0)">➡️</button>
+<span></span><button onclick="move(0,1)">⬇️</button><span></span>
+</div>
+<div id="actions">
+<button onclick="jump()">JUMP</button>
+<button onclick="steal()">STEAL</button>
+<button onclick="buy()">BUY</button>
+<button onclick="attack()">BAT</button>
+<button onclick="upgrade()">UPGRADE</button>
+</div>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<div id="info"><button id="close" onclick="hide()">✖</button><div id="content"></div></div>
+<div id="toast"></div>
+<canvas id="game"></canvas>
+
 <script>
-let socket,token="",state={},scene,camera,renderer,avatar;
-let x=0,z=0;
-let otherPlayers={};
-let playerMeshes={};
-let conveyorMeshes=[];
-let baseMeshes=[];
-let lastMove=0;
-let noticeTimer;
+const socket=io();
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let W,H;
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}
+resize();onresize=resize;
 
-const colors={
- Common:0xaaaaaa,Rare:0x3399ff,Epic:0xaa55ff,
- Legendary:0xffaa22,Mythic:0xff44cc,Secret:0x111111
-};
+let coins=500,level=1,rebirths=0,baseLevel=1;
+let x=0,z=0,dx=0,dz=0,speed=.12;
+let players={},inventory=[],zone="CITY";
+let eventActive=false,selected=null;
 
-async function account(type){
- const username=document.getElementById("username").value.trim();
- const password=document.getElementById("password").value;
- const status=document.getElementById("status");
- status.textContent="Connecting...";
- try{
-  const r=await fetch("/api/"+type,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({username,password})
-  });
-  const d=await r.json();
-  if(!r.ok)throw Error(d.error||"Failed");
-  token=d.token;
-  localStorage.setItem("sheru_token",token);
-  startGame();
- }catch(e){status.textContent=e.message}
+const characters=[
+["Baby Sheru","Common",100,5],
+["Mini Sheru","Common",150,8],
+["School Sheru","Common",200,10],
+["Farmer Sheru","Common",250,12],
+["Builder Sheru","Common",300,15],
+["Ninja Sheru","Rare",500,25],
+["King Sheru","Rare",700,35],
+["Police Sheru","Rare",850,40],
+["Fire Sheru","Rare",950,45],
+["Ice Sheru","Rare",1100,50],
+["Golden Sheru","Epic",1500,80],
+["Dragon Sheru","Epic",1800,90],
+["Shadow Sheru","Epic",2200,110],
+["Thunder Sheru","Epic",2500,125],
+["Crystal Sheru","Epic",3000,150],
+["Diamond Sheru","Legendary",5000,250],
+["Galaxy Sheru","Legendary",6500,320],
+["Rainbow Sheru","Legendary",8000,400],
+["Lightning Sheru","Legendary",9500,480],
+["Titan Sheru","Legendary",11000,550],
+["God Sheru","Mythic",15000,800],
+["Cosmic Sheru","Mythic",20000,1000],
+["Infinity Sheru","Mythic",30000,1500],
+["Overlord Sheru","Mythic",50000,2500],
+...Array.from({length:16},(_,i)=>[
+"Sheru "+(i+25),"Common",400+i*100,20+i*5])
+].map((c,i)=>({id:i,name:c[0],rarity:c[1],price:c[2],rate:c[3]}));
+
+function toast(s){
+let t=document.getElementById("toast");
+t.textContent=s;t.style.display="block";
+setTimeout(()=>t.style.display="none",1800);
 }
-
-async function autoLogin(){
- const saved=localStorage.getItem("sheru_token");
- if(!saved)return;
- token=saved;
- try{
-  const r=await fetch("/api/me",{
-   headers:{Authorization:"Bearer "+token}
-  });
-  if(!r.ok)throw Error("Login expired");
-  startGame();
- }catch(e){
-  localStorage.removeItem("sheru_token");
- }
+function update(){
+document.getElementById("coins").textContent="🪙 "+Math.floor(coins);
+document.getElementById("level").textContent="Level "+level;
+document.getElementById("zone").textContent=zone;
 }
+function move(a,b){dx=a;dz=b}
+function jump(){toast("Jump!")}
+function hide(){document.getElementById("info").style.display="none"}
 
-function startGame(){
- document.getElementById("login").style.display="none";
- ["hud","menu","controls","actions"].forEach(id=>{
-  document.getElementById(id).style.display="block";
- });
- createWorld();
-
- socket=io({auth:{token}});
-
- socket.on("connect_error",e=>{
-  say(e.message);
-  if(e.message.includes("login")){
-   localStorage.removeItem("sheru_token");
-  }
- });
-
- socket.on("welcome",d=>{
-  state=d.player;
-  x=state.x||0;z=state.z||0;
-  avatar.position.set(x,1,z);
-  updateHUD();
-  drawConveyor(d.conveyor||[]);
-  say("Welcome "+state.username+"!");
- });
-
- socket.on("gameState",p=>{
-  state=p;
-  updateHUD();
-  updateBasePets();
- });
-
- socket.on("players",list=>{
-  document.getElementById("online").textContent=list.length;
-  updateOtherPlayers(list);
- });
-
- socket.on("playerMoved",p=>{
-  if(playerMeshes[p.username]){
-   playerMeshes[p.username].position.set(p.x,1,p.z);
-  }
- });
-
- socket.on("conveyor",drawConveyor);
-
- socket.on("notice",say);
-
- socket.on("errorMessage",say);
-
- socket.on("teleportBase",p=>{
-  x=p.x;z=p.z;
-  avatar.position.set(x,1,z);
- });
-
- socket.on("respawn",p=>{
-  x=p.x;z=p.z;
-  avatar.position.set(x,1,z);
-  say("🔄 RESPAWNED!");
- });
-
- socket.on("knockback",p=>{
-  if(p.from){
-   const dx=x-p.from.x,dz=z-p.from.z;
-   const len=Math.hypot(dx,dz)||1;
-   x+=dx/len*5;
-   z+=dz/len*5;
-   avatar.position.set(x,1,z);
-  }
- });
-
- socket.on("hitEffect",d=>{
-  if(d.target===state.username)say("💥 YOU GOT HIT!");
- });
-
- socket.on("baseLock",d=>{
-  if(d.username!==state.username)return;
-  state.baseLocked=d.locked;
- });
-
- socket.on("chat",d=>{
-  const m=document.getElementById("messages");
-  const div=document.createElement("div");
-  div.textContent=d.username+": "+d.message;
-  m.appendChild(div);
-  m.scrollTop=m.scrollHeight;
- });
-
- socket.on("tsunamiWarning",msg=>{
-  say(msg);
- });
-
- socket.on("tsunamiEnded",()=>{
-  say("🌊 Tsunami ended!");
- });
+function show(type){
+let c=document.getElementById("content");
+document.getElementById("info").style.display="block";
+if(type==="shop"){
+c.innerHTML="<h2>🛒 CONVEYOR SHOP</h2><p>Choose your Sheru:</p>"+
+characters.map((v,i)=>`<button style="display:block;width:100%;text-align:left;margin:4px 0" onclick="purchase(${i})">${v.name} | ${v.rarity}<br>🪙 ${v.price} | +${v.rate}/sec</button>`).join("");
 }
-
-function updateHUD(){
- document.getElementById("coins").textContent=Number(state.coins||0).toLocaleString();
- document.getElementById("level").textContent=state.baseLevel||1;
- document.getElementById("health").textContent=state.baseHealth||100;
- document.getElementById("rebirths").textContent=state.rebirths||0;
+if(type==="base"){
+c.innerHTML=`<h2>🏠 MY BASE</h2><p>Level ${baseLevel}/10</p><p>Characters: ${inventory.length}</p><p>Income: ${income()}/sec</p><p>Base protection: ${baseLevel>=5?"Advanced":"Basic"}</p><button onclick="upgrade()">UPGRADE BASE</button><button onclick="hide()">CLOSE</button>`;
 }
-
-function say(msg){
- const n=document.getElementById("notice");
- n.textContent=msg;
- clearTimeout(noticeTimer);
- noticeTimer=setTimeout(()=>n.textContent="",3500);
+if(type==="inventory"){
+c.innerHTML="<h2>🎒 INVENTORY</h2>"+(inventory.length?inventory.map((v,i)=>`<p>${v.name} (${v.rarity}) +${v.rate}/sec <button onclick="displayCharacter(${i})">DISPLAY</button></p>`).join(""):"Empty inventory");
 }
-
-function createWorld(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x83c9ef);
- scene.fog=new THREE.Fog(0x83c9ef,100,250);
-
- camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=true;
- document.body.appendChild(renderer.domElement);
- renderer.domElement.style.position="fixed";
- renderer.domElement.style.inset="0";
- renderer.domElement.style.zIndex="0";
-
- scene.add(new THREE.HemisphereLight(0xffffff,0x567744,2));
- const sun=new THREE.DirectionalLight(0xffffff,2);
- sun.position.set(30,60,20);
- sun.castShadow=true;
- scene.add(sun);
-
- const ground=new THREE.Mesh(
-  new THREE.PlaneGeometry(500,500),
-  new THREE.MeshStandardMaterial({color:0x49a84d})
- );
- ground.rotation.x=-Math.PI/2;
- ground.position.y=-.1;
- ground.receiveShadow=true;
- scene.add(ground);
-
- const road=new THREE.Mesh(
-  new THREE.BoxGeometry(260,.15,9),
-  new THREE.MeshStandardMaterial({color:0x555555})
- );
- road.position.set(0,.02,-25);
- scene.add(road);
-
- createConveyor();
- createBases();
-
- avatar=createCharacter(0xffcc33);
- avatar.position.set(0,1,0);
- scene.add(avatar);
-
- camera.position.set(0,10,14);
- animate();
+if(type==="missions"){
+c.innerHTML="<h2>🎯 DAILY MISSIONS</h2><p>Collect 3 Sheru characters</p><p>Visit the forest</p><p>Earn 1000 coins</p><button onclick='reward()'>CLAIM DAILY REWARD</button>";
 }
-
-function createCharacter(color){
- const group=new THREE.Group();
- const body=new THREE.Mesh(
-  new THREE.BoxGeometry(1.3,1.4,1),
-  new THREE.MeshStandardMaterial({color})
- );
- body.position.y=.9;
- group.add(body);
-
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(.65,16,12),
-  new THREE.MeshStandardMaterial({color})
- );
- head.position.y=1.9;
- group.add(head);
-
- for(let i=-1;i<=1;i+=2){
-  const ear=new THREE.Mesh(
-   new THREE.ConeGeometry(.2,.55,8),
-   new THREE.MeshStandardMaterial({color})
-  );
-  ear.position.set(i*.4,2.5,0);
-  group.add(ear);
- }
- const eyeMat=new THREE.MeshStandardMaterial({color:0x111111});
- for(let i=-1;i<=1;i+=2){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),eyeMat);
-  eye.position.set(i*.22,2,.57);
-  group.add(eye);
- }
- return group;
+if(type==="leaderboard"){
+c.innerHTML="<h2>🏆 LEADERBOARD</h2>"+Object.values(players).sort((a,b)=>(b.coins||0)-(a.coins||0)).map((p,i)=>`<p>${i+1}. ${p.name||"Player"} - ${p.coins||0}</p>`).join("");
 }
-
-function createConveyor(){
- const belt=new THREE.Mesh(
-  new THREE.BoxGeometry(35,1.1,5),
-  new THREE.MeshStandardMaterial({color:0x333d50})
- );
- belt.position.set(0,.55,-25);
- scene.add(belt);
-
- for(let i=0;i<20;i++){
-  const roller=new THREE.Mesh(
-   new THREE.CylinderGeometry(.35,.35,5,12),
-   new THREE.MeshStandardMaterial({color:0xaaaaaa})
-  );
-  roller.rotation.z=Math.PI/2;
-  roller.position.set(-16+i*1.7,.55,-25);
-  scene.add(roller);
- }
- const sign=makeTextBoard("SHERU CHARACTER SHOP",0x163e65);
- sign.position.set(0,5,-29);
- scene.add(sign);
+if(type==="map"){
+c.innerHTML="<h2>🗺 WORLD MAP</h2>"+["CITY","FOREST","MOUNTAINS","TSUNAMI BEACH"].map(v=>`<button onclick="changeZone('${v}')">${v}</button>`).join("");
 }
-
-function makeTextBoard(text,color){
- const group=new THREE.Group();
- const board=new THREE.Mesh(
-  new THREE.BoxGeometry(12,2,.4),
-  new THREE.MeshStandardMaterial({color})
- );
- group.add(board);
- return group;
+if(type==="rebirth"){
+c.innerHTML=`<h2>🔄 REBIRTH</h2><p>Rebirths: ${rebirths}</p><p>Required: 100000 coins</p><button onclick="rebirth()">REBIRTH NOW</button>`;
 }
-
-function createBases(){
- for(let i=0;i<10;i++){
-  const bx=(i-4.5)*18;
-  const base=new THREE.Group();
-
-  const floor=new THREE.Mesh(
-   new THREE.BoxGeometry(14,.6,14),
-   new THREE.MeshStandardMaterial({color:0x4776a0})
-  );
-  floor.position.y=.3;
-  base.add(floor);
-
-  const wallMat=new THREE.MeshStandardMaterial({color:0xdce9f4});
-  [[0,2,-7],[0,2,7],[-7,2,0],[7,2,0]].forEach(([a,b,c],j)=>{
-   const wall=new THREE.Mesh(
-    new THREE.BoxGeometry(j<2?14:.5,4,j<2?.5:14),
-    wallMat
-   );
-   wall.position.set(a,b,c);
-   base.add(wall);
-  });
-
-  for(let level=1;level<5;level++){
-   const pad=new THREE.Mesh(
-    new THREE.BoxGeometry(1.6,.3,1.6),
-    new THREE.MeshStandardMaterial({color:0xf1ca45})
-   );
-   pad.position.set(-4+(level-1)*2.5,1.2,0);
-   base.add(pad);
-  }
-
-  base.position.set(bx,0,0);
-  scene.add(base);
-  baseMeshes.push(base);
- }
+if(type==="settings"){
+c.innerHTML="<h2>⚙️ SETTINGS</h2><button onclick='fullscreen()'>FULLSCREEN</button><button onclick='speed=.2'>FAST</button><button onclick='speed=.12'>NORMAL</button>";
 }
-
-function drawConveyor(list){
- conveyorMeshes.forEach(m=>scene.remove(m));
- conveyorMeshes=[];
- list.forEach((c,i)=>{
-  const rarityColor=colors[c.rarity]||0xffffff;
-  const pet=createCharacter(rarityColor);
-  pet.position.set(-14+(i%8)*4,1.1,-25);
-  pet.scale.set(.8,.8,.8);
-  pet.userData.spawnId=c.spawnId;
-  pet.userData.character=c;
-  scene.add(pet);
-  conveyorMeshes.push(pet);
- });
 }
-
-function updateBasePets(){
- if(!state.inventory)return;
- // Characters are displayed around the player's own base.
- const bx=(state.baseSlot||0)*18-81;
- state.inventory.slice(0,20).forEach((c,i)=>{
-  const existing=scene.getObjectByName("pet_"+state.username+"_"+i);
-  if(existing)return;
-  const pet=createCharacter(colors[c.rarity]||0xffcc33);
-  pet.name="pet_"+state.username+"_"+i;
-  pet.scale.set(.55,.55,.55);
-  pet.position.set(bx-5+(i%5)*2.3,1.1,3+Math.floor(i/5)*2);
-  scene.add(pet);
- });
+function income(){return inventory.reduce((a,b)=>a+b.rate,0)}
+function purchase(i){
+let c=characters[i];
+if(coins<c.price)return toast("Not enough coins!");
+coins-=c.price;inventory.push({...c});
+update();socket.emit("gameAction",{type:"purchase",character:c});
+toast("Bought "+c.name);show("shop");
 }
-
-function updateOtherPlayers(list){
- const active=new Set();
- list.forEach(p=>{
-  if(p.username===state.username)return;
-  active.add(p.username);
-  if(!playerMeshes[p.username]){
-   const mesh=createCharacter(0x3399ff);
-   scene.add(mesh);
-   playerMeshes[p.username]=mesh;
-  }
-  playerMeshes[p.username].position.set(p.x,1,p.z);
-  otherPlayers[p.username]=p;
- });
- Object.keys(playerMeshes).forEach(name=>{
-  if(!active.has(name)){
-   scene.remove(playerMeshes[name]);
-   delete playerMeshes[name];
-   delete otherPlayers[name];
-  }
- });
+function buy(){
+let c=characters.find(v=>!inventory.some(a=>a.id===v.id)&&v.price<=coins);
+if(c)purchase(c.id);else show("shop");
 }
-
-function animate(){
- requestAnimationFrame(animate);
- if(avatar){
-  camera.position.x+=(avatar.position.x-camera.position.x)*.12;
-  camera.position.z+=(avatar.position.z+14-camera.position.z)*.12;
-  camera.position.y+=(avatar.position.y+9-camera.position.y)*.12;
-  camera.lookAt(avatar.position.x,1,avatar.position.z);
- }
- conveyorMeshes.forEach((m,i)=>{
-  m.position.y=1.1+Math.sin(Date.now()/300+i)*.12;
-  m.rotation.y+=.01;
- });
- renderer.render(scene,camera);
-}
-
-function move(dx,dz){
- if(!avatar||!socket?.connected)return;
- x=Math.max(-120,Math.min(120,x+dx));
- z=Math.max(-120,Math.min(120,z+dz));
- avatar.position.set(x,1,z);
- socket.emit("move",{x,z});
-}
-
-document.addEventListener("keydown",e=>{
- if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
- if(e.key==="w"||e.key==="ArrowUp")move(0,-2);
- if(e.key==="s"||e.key==="ArrowDown")move(0,2);
- if(e.key==="a"||e.key==="ArrowLeft")move(-2,0);
- if(e.key==="d"||e.key==="ArrowRight")move(2,0);
-});
-
-function openModal(title,html){
- document.getElementById("modalTitle").textContent=title;
- document.getElementById("modalContent").innerHTML=html;
- document.getElementById("modal").style.display="block";
-}
-function closeModal(){
- document.getElementById("modal").style.display="none";
-}
-
-function openShop(){
- const list=conveyorMeshes.map(m=>m.userData.character).filter(Boolean);
- if(!list.length){
-  openModal("🛒 CONVEYOR SHOP","<p>New Sheru characters are arriving. Please wait!</p>");
-  return;
- }
- openModal("🛒 MOVING CONVEYOR",list.map(c=>
-  `<div class="item">
-   <b>${escapeHTML(c.name)}</b><br>
-   <span class="small">${c.rarity} · 🪙 ${Number(c.price).toLocaleString()} · +${c.income}/5 sec</span><br>
-   <button onclick="buy('${c.spawnId}')">BUY</button>
-  </div>`
- ).join(""));
-}
-function buy(id){
- socket.emit("buyCharacter",id);
- closeModal();
-}
-
-function showInventory(){
- const inv=state.inventory||[];
- openModal("🎒 YOUR SHERU PETS",
- inv.length?inv.map(c=>
-  `<div class="item"><b>${escapeHTML(c.name)}</b><br>
-  ${escapeHTML(c.rarity)} · +${c.income} coins / 5 sec</div>`
- ).join(""):"<p>No characters yet. Visit the conveyor shop!</p>");
-}
-
 function upgrade(){
- socket.emit("upgradeBase");
+let cost=baseLevel*1000;
+if(baseLevel>=10)return toast("Maximum base level!");
+if(coins<cost)return toast("Need "+cost+" coins");
+coins-=cost;baseLevel++;update();
+socket.emit("gameAction",{type:"upgrade",baseLevel});
+toast("Base upgraded!");
 }
-function daily(){
- socket.emit("dailyReward");
+function steal(){
+let others=Object.keys(players).filter(id=>id!==socket.id);
+if(!others.length)return toast("No players nearby!");
+socket.emit("gameAction",{type:"steal",target:others[0]});
+toast("Steal request sent!");
 }
-function teleport(){
- socket.emit("teleportBase");
-}
-function toggleLock(){
- socket.emit("toggleBaseLock");
-}
+function attack(){socket.emit("gameAction",{type:"attack"});toast("Bat swing!")}
 function rebirth(){
- if(confirm("Rebirth needs Base Level 10 and 100,000 coins. Continue?"))
- socket.emit("rebirth");
+if(coins<100000)return toast("Need 100000 coins!");
+coins=0;inventory=[];baseLevel=1;rebirths++;level++;
+update();socket.emit("gameAction",{type:"rebirth",rebirths});
+toast("REBIRTH COMPLETE!");
 }
-
-function nearestPlayer(){
- let nearest=null,best=9999;
- Object.values(otherPlayers).forEach(p=>{
-  const d=Math.hypot(p.x-x,p.z-z);
-  if(d<best){best=d;nearest=p;}
- });
- return best<=10?nearest:null;
+function reward(){
+coins+=500;update();toast("500 coins claimed!");
 }
-function hitNearest(){
- const p=nearestPlayer();
- if(!p)return say("No player nearby!");
- socket.emit("batHit",p.username);
-}
-function stealNearest(){
- const p=nearestPlayer();
- if(!p)return say("Move closer to a player base!");
- socket.emit("stealCharacter",p.username);
-}
-
-function toggleChat(){
- const c=document.getElementById("chat");
- c.style.display=c.style.display==="block"?"none":"block";
-}
+function displayCharacter(i){selected=inventory[i];toast(selected.name+" selected for display")}
+function changeZone(v){zone=v;hide();toast("Travelled to "+v);update()}
+function fullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
 function sendChat(){
- const input=document.getElementById("chatInput");
- if(input.value.trim())socket.emit("chat",input.value.trim());
- input.value="";
+let input=document.getElementById("chatInput");
+if(!input.value.trim())return;
+socket.emit("chatMessage",input.value.slice(0,100));
+addMessage("You: "+input.value);
+input.value="";
 }
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+function addMessage(s){
+let m=document.getElementById("messages");
+let p=document.createElement("div");p.textContent=s;m.appendChild(p);m.scrollTop=m.scrollHeight;
 }
+socket.on("chatMessage",s=>addMessage(s));
+socket.on("connect",()=>toast("Connected to Sheru World!"));
+socket.on("serverFull",()=>toast("Server full!"));
+socket.on("currentPlayers",p=>players=p);
+socket.on("newPlayer",p=>players[p.id]=p);
+socket.on("playerMoved",p=>players[p.id]=p);
+socket.on("playerUpdated",p=>players[p.id]=p);
+socket.on("playerDisconnected",id=>delete players[id]);
 
-window.addEventListener("resize",()=>{
- if(camera&&renderer){
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
- }
-});
-
-autoLogin();
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle="#80c8ee";ctx.fillRect(0,0,W,H);
+ctx.fillStyle=zone==="FOREST"?"#14753c":zone==="MOUNTAINS"?"#81918c":"#54ad4f";
+ctx.fillRect(0,H*.47,W,H*.53);
+// Mountains
+ctx.fillStyle="#768b94";
+for(let i=0;i<7;i++){
+let a=i*180-(x*8%180);
+ctx.beginPath();ctx.moveTo(a,H*.48);ctx.lineTo(a+90,H*.10);ctx.lineTo(a+180,H*.48);ctx.fill();
+}
+// Road
+ctx.fillStyle="#666";ctx.fillRect(0,H*.76,W,65);
+ctx.strokeStyle="white";ctx.setLineDash([20,20]);
+ctx.beginPath();ctx.moveTo(0,H*.79);ctx.lineTo(W,H*.79);ctx.stroke();ctx.setLineDash([]);
+// Trees
+for(let i=0;i<14;i++){
+let tx=(i*120-x*10%120+W)%W;
+ctx.fillStyle="#75452b";ctx.fillRect(tx,H*.4,13,60);
+ctx.fillStyle="#126c32";ctx.beginPath();ctx.arc(tx+7,H*.39,27,0,7);ctx.fill();
+}
+// Base
+ctx.fillStyle="#c99553";ctx.fillRect(W*.75,H*.34,100,100);
+ctx.fillStyle="#703b25";ctx.fillRect(W*.77,H*.27,60,65);
+ctx.fillStyle="white";ctx.font="13px Arial";ctx.fillText("MY BASE",W*.75,H*.33);
+// Conveyor
+ctx.fillStyle="#343d49";ctx.fillRect(W*.18,H*.60,W*.45,17);
+for(let i=0;i<5;i++){
+let cx=(W*.2+i*70-x*20%70+W)%W;
+ctx.fillStyle="#e3b44d";ctx.fillRect(cx,H*.53,35,35);
+ctx.font="22px Arial";ctx.fillText("🐻",cx+4,H*.56);
+}
+// Other players
+for(let p of Object.values(players)){
+if(p.id===socket.id)continue;
+let px=W/2+(p.x-x)*8,py=H*.65+(p.z-z)*8;
+ctx.fillStyle="#ffbd63";ctx.beginPath();ctx.arc(px,py-18,14,0,7);ctx.fill();
+ctx.fillStyle="white";ctx.font="12px Arial";ctx.fillText(p.name||"Player",px-20,py-35);
+}
+// Player
+ctx.fillStyle="#ffbd63";ctx.beginPath();ctx.arc(W/2,H*.65-20,17,0,7);ctx.fill();
+ctx.fillStyle="#64351f";ctx.fillRect(W/2-12,H*.65-5,24,28);
+ctx.fillStyle="white";ctx.font="bold 13px Arial";ctx.fillText("YOU",W/2-12,H*.65+40);
+if(eventActive){
+ctx.fillStyle="#1688d8aa";ctx.fillRect(0,H*.4,W,H*.3);
+ctx.fillStyle="white";ctx.font="bold 22px Arial";ctx.fillText("🌊 TSUNAMI! RUN!",W/2-100,H*.25);
+}
+}
+function loop(){
+x+=dx*speed*10;z+=dz*speed*10;
+if(dx||dz)socket.emit("playerMove",{x,y:0,z});
+coins+=income()/60;
+update();draw();
+document.getElementById("online").textContent="Players: "+Math.max(1,Object.keys(players).length)+"/10";
+requestAnimationFrame(loop);
+}
+setInterval(()=>{
+eventActive=true;toast("🌊 TSUNAMI EVENT!");
+setTimeout(()=>eventActive=false,12000);
+},60000);
+setInterval(()=>{
+socket.emit("gameAction",{type:"save",coins,level,baseLevel,rebirths,inventory});
+},5000);
+onkeydown=e=>{
+if(e.key==="ArrowUp"||e.key==="w")move(0,-1);
+if(e.key==="ArrowDown"||e.key==="s")move(0,1);
+if(e.key==="ArrowLeft"||e.key==="a")move(-1,0);
+if(e.key==="ArrowRight"||e.key==="d")move(1,0);
+if(e.code==="Space")jump();
+};
+onkeyup=e=>{
+if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d"].includes(e.key))move(0,0);
+};
+update();loop();
 </script>
 </body>
 </html>
